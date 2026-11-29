@@ -1,19 +1,19 @@
 <?php
 
 // app/Livewire/Pages/Settings/SiteSettings.php
+
 namespace App\Livewire\Pages\Settings;
 
-use Filament\Forms\Concerns\InteractsWithForms;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Group;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms;
 use App\Models\Branch;
 use App\Models\Setting;
-use Livewire\Component;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Schema;
+use Livewire\Component;
 
 class SiteSettings extends Component implements HasForms
 {
@@ -45,16 +45,16 @@ class SiteSettings extends Component implements HasForms
                         Select::make('site_branch_id')
                             ->label(__('messages.site_branch'))
 
-                            ->options(fn() => Branch::pluck('name', 'id')->toArray())
+                            ->options(fn () => Branch::pluck('name', 'id')->toArray())
                             // ->default(setting('site_branch_id'))
                             ->searchable()
                             ->required()
-                            ->hidden(!auth()->user()->can('manage-branches')),
+                            ->hidden(! auth()->user()->can('manage-branches')),
                         TextInput::make('site_currency')
                             ->label(__('messages.currency') ?? 'Currency Symbol')
                             ->required()
                             ->maxLength(10),
-                    ]))
+                    ])),
             ])
             ->statePath('data');
     }
@@ -78,7 +78,6 @@ class SiteSettings extends Component implements HasForms
         cache()->forget('settings.site_branch_id', 'site-branch-id');
         cache()->forget('settings.site_currency');
         cache()->forget('branch', 'site-branch-id');
-
 
         Notification::make()
             ->title(__('messages.settings_updated'))

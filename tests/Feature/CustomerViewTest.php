@@ -19,7 +19,7 @@ class CustomerViewTest extends TestCase
     public function test_customer_view_displays_correct_stats(): void
     {
         $customer = Customer::factory()->create();
-        $branch   = Branch::factory()->create();
+        $branch = Branch::factory()->create();
 
         Role::firstOrCreate(['name' => 'Super Admin']);
         $admin = User::factory()->create();
@@ -27,32 +27,32 @@ class CustomerViewTest extends TestCase
         $admin->branches()->attach($branch);
 
         Sale::factory()->create([
-            'customer_id'    => $customer->id,
-            'branch_id'      => $branch->id,
-            'user_id'        => $admin->id,
-            'total_amount'   => 100,
+            'customer_id' => $customer->id,
+            'branch_id' => $branch->id,
+            'user_id' => $admin->id,
+            'total_amount' => 100,
             'payment_status' => 'paid',
         ]);
 
         Sale::factory()->create([
-            'customer_id'    => $customer->id,
-            'branch_id'      => $branch->id,
-            'user_id'        => $admin->id,
-            'total_amount'   => 200,
+            'customer_id' => $customer->id,
+            'branch_id' => $branch->id,
+            'user_id' => $admin->id,
+            'total_amount' => 200,
             'payment_status' => 'paid',
         ]);
 
         Sale::factory()->create([
-            'customer_id'    => $customer->id,
-            'branch_id'      => $branch->id,
-            'user_id'        => $admin->id,
-            'total_amount'   => 300,
+            'customer_id' => $customer->id,
+            'branch_id' => $branch->id,
+            'user_id' => $admin->id,
+            'total_amount' => 300,
             'payment_status' => 'unpaid', // Should not be included in totalSpent
         ]);
 
         Livewire::actingAs($admin)
             ->test(CustomerView::class, ['customer' => $customer])
-            ->assertSee('Customer: ' . $customer->name)
+            ->assertSee('Customer: '.$customer->name)
             ->assertSet('customer.id', $customer->id)
             ->assertViewHas('totalPurchases', 3)
             ->assertViewHas('totalSpent', 300); // 100 + 200

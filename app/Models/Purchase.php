@@ -31,8 +31,8 @@ class Purchase extends Model
     {
         return [
             'purchase_date' => 'date',
-            'total_amount'   => 'decimal:2',
-            'total_mrp'      => 'decimal:2',
+            'total_amount' => 'decimal:2',
+            'total_mrp' => 'decimal:2',
             'total_discount' => 'decimal:2',
         ];
     }

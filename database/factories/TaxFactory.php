@@ -15,8 +15,8 @@ class TaxFactory extends Factory
     public function definition(): array
     {
         return [
-            'name'      => $this->faker->unique()->word() . ' Tax',
-            'rate'      => $this->faker->randomFloat(2, 5, 20),
+            'name' => $this->faker->unique()->word().' Tax',
+            'rate' => $this->faker->randomFloat(2, 5, 20),
             'is_active' => true,
         ];
     }

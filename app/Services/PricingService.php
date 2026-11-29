@@ -24,7 +24,7 @@ class PricingService
     public function lineWithTaxRate(int $quantity, float $unitPrice, float $taxRate, bool $isTaxInclusive = false): array
     {
         $line = $quantity * $unitPrice;
-        
+
         if ($isTaxInclusive) {
             $taxAmount = $taxRate > 0 ? $line - ($line / (1 + ($taxRate / 100))) : 0.0;
             $subTotal = $line - $taxAmount;

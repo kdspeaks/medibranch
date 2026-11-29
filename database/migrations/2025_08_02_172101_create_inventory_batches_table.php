@@ -23,7 +23,6 @@ return new class extends Migration
             $table->date('mfg_date')->nullable();
             $table->date('expiry_date')->nullable();
 
-
             // Status for batch control
             $table->enum('status', ['active', 'expired', 'quarantined'])->default('active');
 

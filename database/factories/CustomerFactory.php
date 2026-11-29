@@ -15,9 +15,9 @@ class CustomerFactory extends Factory
     public function definition(): array
     {
         return [
-            'name'    => $this->faker->name(),
-            'phone'   => $this->faker->unique()->numerify('9#########'),
-            'email'   => $this->faker->optional()->safeEmail(),
+            'name' => $this->faker->name(),
+            'phone' => $this->faker->unique()->numerify('9#########'),
+            'email' => $this->faker->optional()->safeEmail(),
             'address' => $this->faker->optional()->address(),
         ];
     }

@@ -9,7 +9,6 @@ use App\Models\PosDraft;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class PosDraftTest extends TestCase
@@ -28,13 +27,13 @@ class PosDraftTest extends TestCase
             'cart' => [
                 [
                     'medicine_id' => $medicine->id,
-                    'name'        => $medicine->name,
-                    'unit_price'  => 100,
-                    'quantity'    => 2,
-                    'tax_rate'    => 0,
+                    'name' => $medicine->name,
+                    'unit_price' => 100,
+                    'quantity' => 2,
+                    'tax_rate' => 0,
                 ],
             ],
-            'discount'      => 0,
+            'discount' => 0,
             'applyRoundOff' => true,
         ];
 
@@ -59,10 +58,10 @@ class PosDraftTest extends TestCase
 
         // 3. Test Deleting Draft explicitly
         $draft2 = PosDraft::create([
-            'branch_id'      => $branch->id,
-            'user_id'        => $admin->id,
-            'cart_data'      => $checkoutData,
-            'total_amount'   => 200,
+            'branch_id' => $branch->id,
+            'user_id' => $admin->id,
+            'cart_data' => $checkoutData,
+            'total_amount' => 200,
             'reference_name' => 'Test Draft',
         ]);
 

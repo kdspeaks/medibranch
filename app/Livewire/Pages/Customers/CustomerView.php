@@ -4,27 +4,24 @@ namespace App\Livewire\Pages\Customers;
 
 use App\Models\Customer;
 use App\Models\Sale;
-use Livewire\Component;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Concerns\InteractsWithForms;
+use Filament\Forms\Contracts\HasForms;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
-use Filament\Tables\Table;
-use Filament\Forms\Contracts\HasForms;
-use Filament\Tables\Contracts\HasTable;
-use Filament\Forms\Concerns\InteractsWithForms;
-use Filament\Tables\Concerns\InteractsWithTable;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Actions\Action;
-
-use Filament\Actions\Contracts\HasActions;
-use Filament\Actions\Concerns\InteractsWithActions;
+use Livewire\Component;
 
 #[Layout('layouts.app')]
 #[Title('Customer Profile')]
-class CustomerView extends Component implements HasForms, HasTable, HasActions
+class CustomerView extends Component implements HasActions, HasForms, HasTable
 {
+    use InteractsWithActions;
     use InteractsWithForms;
     use InteractsWithTable;
-    use InteractsWithActions;
 
     public Customer $customer;
 

@@ -4,7 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::create('medicines', function (Blueprint $table) {
@@ -33,7 +34,6 @@ return new class extends Migration {
             $table->decimal('discount_on_purchase', 10, 2)->default(0.00);
             $table->decimal('mrp', 10, 2)->default(0.00);
             $table->decimal('discount_on_sale', 10, 2)->default(0.00);
-
 
             $table->text('description')->nullable();
             $table->boolean('is_active')->default(true);

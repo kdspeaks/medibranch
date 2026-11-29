@@ -38,13 +38,13 @@ class Medicine extends Model
     protected function casts(): array
     {
         return [
-            'packing_quantity'      => 'integer',
-            'purchase_price'        => 'decimal:2',
-            'is_tax_inclusive'      => 'boolean',
-            'discount_on_purchase'  => 'decimal:2',
-            'mrp'                   => 'decimal:2',
-            'discount_on_sale'      => 'decimal:2',
-            'is_active'             => 'boolean',
+            'packing_quantity' => 'integer',
+            'purchase_price' => 'decimal:2',
+            'is_tax_inclusive' => 'boolean',
+            'discount_on_purchase' => 'decimal:2',
+            'mrp' => 'decimal:2',
+            'discount_on_sale' => 'decimal:2',
+            'is_active' => 'boolean',
         ];
     }
 

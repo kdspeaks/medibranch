@@ -4,7 +4,7 @@ use App\Models\Branch;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 
-if (!function_exists('setting')) {
+if (! function_exists('setting')) {
     function setting($key, $default = null)
     {
         return cache()->rememberForever("settings.{$key}", function () use ($key, $default) {
@@ -23,6 +23,7 @@ if (! function_exists('activeBranch')) {
 
         return Cache::rememberForever('branch', function () {
             $branchId = setting('site_branch_id'); // or however you're storing this
+
             return Branch::find($branchId);
         });
     }

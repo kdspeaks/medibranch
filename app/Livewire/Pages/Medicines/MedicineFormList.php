@@ -2,32 +2,31 @@
 
 namespace App\Livewire\Pages\Medicines;
 
-use Livewire\Component;
-use Filament\Tables\Table;
 use App\Models\MedicineForm;
-use App\Models\MedicineUnit;
 use Filament\Actions\Action;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Actions\CreateAction;
-use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
-use Filament\Schemas\Components\Group;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Forms\Concerns\InteractsWithForms;
+use Filament\Forms\Contracts\HasForms;
+use Filament\Schemas\Components\Group;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
-use Filament\Forms\Contracts\HasForms;
-use Filament\Tables\Contracts\HasTable;
-use Filament\Actions\Contracts\HasActions;
-use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Tables\Concerns\InteractsWithTable;
-use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
+use Livewire\Component;
 
-class MedicineFormList extends Component implements HasForms, HasActions, HasTable
+class MedicineFormList extends Component implements HasActions, HasForms, HasTable
 {
     use InteractsWithActions;
-    use InteractsWithTable;
     use InteractsWithForms;
+    use InteractsWithTable;
 
     public function createAction(): Action
     {
@@ -58,14 +57,14 @@ class MedicineFormList extends Component implements HasForms, HasActions, HasTab
                     ->offIcon('heroicon-m-x-circle')
                     ->toggleable()
                     ->default(true)
-                    ->sortable()
+                    ->sortable(),
             ])
             ->recordActions([
                 EditAction::make()
                     ->modalHeading(__('messages.edit_form_and_units'))
                     ->schema($this->getFormSchema()),
                 DeleteAction::make()
-                    ->requiresConfirmation()
+                    ->requiresConfirmation(),
             ])
             ->paginated([10, 20, 50, 100, 'all'])
             ->defaultPaginationPageOption(20)
@@ -82,7 +81,7 @@ class MedicineFormList extends Component implements HasForms, HasActions, HasTab
                         ->required()
                         ->unique(ignoreRecord: true)
                         ->maxLength(255),
-                    
+
                     ToggleButtons::make('is_active')
                         ->label(__('messages.is_active'))
                         ->boolean()
@@ -109,10 +108,10 @@ class MedicineFormList extends Component implements HasForms, HasActions, HasTab
                                 ->inline()
                                 ->default(true),
                         ])
-                        ->columnSpanFull()
+                        ->columnSpanFull(),
                 ])
                 ->columns(2)
-                ->columnSpanFull()
+                ->columnSpanFull(),
         ];
     }
 

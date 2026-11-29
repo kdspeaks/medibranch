@@ -3,8 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Branch;
-use App\Models\Inventory;
-use App\Models\InventoryLog;
 use App\Models\Medicine;
 use App\Models\Purchase;
 use App\Models\Tax;

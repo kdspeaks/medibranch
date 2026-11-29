@@ -2,26 +2,26 @@
 
 namespace App\Livewire\Pages\Medicines;
 
-use Livewire\Component;
-use Filament\Tables\Table;
-use Filament\Forms\Contracts\HasForms;
-use Filament\Tables\Contracts\HasTable;
-use Filament\Actions\Contracts\HasActions;
-use Filament\Forms\Concerns\InteractsWithForms;
-use Filament\Tables\Concerns\InteractsWithTable;
-use Filament\Actions\Concerns\InteractsWithActions;
+use App\Imports\MedicinesImport;
 use App\Tables\Schemas\MedicineTableSchema;
 use Filament\Actions\Action;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Components\FileUpload;
-use Maatwebsite\Excel\Facades\Excel;
-use App\Imports\MedicinesImport;
+use Filament\Forms\Concerns\InteractsWithForms;
+use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
+use Livewire\Component;
+use Maatwebsite\Excel\Facades\Excel;
 
-class MedicineList extends Component implements HasForms, HasActions, HasTable
+class MedicineList extends Component implements HasActions, HasForms, HasTable
 {
     use InteractsWithActions;
-    use InteractsWithTable;
     use InteractsWithForms;
+    use InteractsWithTable;
 
     public function table(Table $table): Table
     {
@@ -38,13 +38,13 @@ class MedicineList extends Component implements HasForms, HasActions, HasTable
                 FileUpload::make('file')
                     ->label(__('messages.excel_file'))
                     ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel', 'text/csv'])
-                    ->required()
+                    ->required(),
             ])
             ->action(function (array $data) {
                 // $data['file'] contains the path on the 'public' disk
-                $filePath = storage_path('app/public/' . $data['file']);
-                
-                $import = new MedicinesImport();
+                $filePath = storage_path('app/public/'.$data['file']);
+
+                $import = new MedicinesImport;
                 Excel::import($import, $filePath);
 
                 Notification::make()
@@ -62,6 +62,4 @@ class MedicineList extends Component implements HasForms, HasActions, HasTable
     {
         return view('livewire.pages.medicines.medicine-list');
     }
-
-
 }

@@ -49,14 +49,14 @@ class UpdateMedicineSkus extends Command
                 $originalSku = $newSku;
                 $counter = 1;
                 while (Medicine::where('sku', $newSku)->where('id', '!=', $medicine->id)->exists()) {
-                    $newSku = $originalSku . '-' . $counter;
+                    $newSku = $originalSku.'-'.$counter;
                     $counter++;
                 }
 
                 $medicine->update(['sku' => $newSku]);
                 $count++;
             }
-            
+
             $bar->advance();
         }
 

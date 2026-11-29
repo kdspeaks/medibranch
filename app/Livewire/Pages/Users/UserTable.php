@@ -2,25 +2,25 @@
 
 namespace App\Livewire\Pages\Users;
 
-use Livewire\Attributes\On;
-use Illuminate\View\View;
 use App\Models\User;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\View\View;
+use Livewire\Attributes\On;
 use PowerComponents\LivewirePowerGrid\Button;
 use PowerComponents\LivewirePowerGrid\Column;
-use PowerComponents\LivewirePowerGrid\Facades\Filter;
-use PowerComponents\LivewirePowerGrid\PowerGridFields;
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
+use PowerComponents\LivewirePowerGrid\PowerGridFields;
 
 final class UserTable extends PowerGridComponent
 {
     public string $tableName = 'UserTable';
 
     public string $search = '';
+
     public array $checkboxValues = [];
+
     public bool $checkboxAll = false;
 
     public function setUp(): array
@@ -50,10 +50,10 @@ final class UserTable extends PowerGridComponent
     {
         return PowerGrid::fields()
             // ->add('id')
-            ->add('name_email', fn($user) => Blade::render((
+            ->add('name_email', fn ($user) => Blade::render((
                 'components.datatable.name'
             ), ['name' => $user->name]))
-            ->add('role', fn(User $user) => $user->getRoleNames()->first() ?? '—')
+            ->add('role', fn (User $user) => $user->getRoleNames()->first() ?? '—')
             ->add('email');
     }
 
@@ -68,12 +68,11 @@ final class UserTable extends PowerGridComponent
             Column::make('Role', 'role')
                 ->sortable(),
 
-
             Column::make('Email', 'email')
                 ->sortable()
                 ->searchable(),
 
-            Column::action('Action')
+            Column::action('Action'),
         ];
     }
 
@@ -85,7 +84,7 @@ final class UserTable extends PowerGridComponent
     #[On('edit')]
     public function edit($rowId): void
     {
-        $this->js('alert(' . $rowId . ')');
+        $this->js('alert('.$rowId.')');
     }
 
     #[On('open-edit-modal')]
@@ -100,7 +99,6 @@ final class UserTable extends PowerGridComponent
     }))");
     }
 
-
     // public function actionsFromView($row): View
     // {
     //     return view('components.datatable.action', ['userId' => $row->id]);
@@ -113,10 +111,11 @@ final class UserTable extends PowerGridComponent
                 Button::add('change-role')
                     ->slot('Change Role')
                     ->id()
-                    ->dispatchTo('components.ui.modal.change-role', 'edit-user-modal', ['userId' => $row->id])
+                    ->dispatchTo('components.ui.modal.change-role', 'edit-user-modal', ['userId' => $row->id]),
 
             ];
         }
+
         return [];
     }
 

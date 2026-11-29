@@ -17,9 +17,10 @@ class PurchasePolicy
 
     public function view(User $user, Purchase $purchase): bool
     {
-        if (!$user->can('manage-purchases')) {
+        if (! $user->can('manage-purchases')) {
             return false;
         }
+
         return $user->canAccessBranch($purchase->branch_id);
     }
 
@@ -30,17 +31,19 @@ class PurchasePolicy
 
     public function update(User $user, Purchase $purchase): bool
     {
-        if (!$user->can('manage-purchases')) {
+        if (! $user->can('manage-purchases')) {
             return false;
         }
+
         return $user->canAccessBranch($purchase->branch_id) && $purchase->status !== 'received';
     }
 
     public function delete(User $user, Purchase $purchase): bool
     {
-        if (!$user->can('manage-purchases')) {
+        if (! $user->can('manage-purchases')) {
             return false;
         }
+
         return $user->canAccessBranch($purchase->branch_id) && $purchase->status !== 'received';
     }
 }

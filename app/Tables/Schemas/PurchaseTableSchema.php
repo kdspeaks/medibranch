@@ -3,10 +3,10 @@
 namespace App\Tables\Schemas;
 
 use App\Models\Purchase;
-use Filament\Tables\Table;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
 
 class PurchaseTableSchema
 {
@@ -17,7 +17,7 @@ class PurchaseTableSchema
             ->columns([
                 TextColumn::make('reference')
                     ->label(__('messages.reference_no'))
-                    ->state(fn (Purchase $record) => trim(($record->ref_code_prefix ?? '') . $record->ref_code_count))
+                    ->state(fn (Purchase $record) => trim(($record->ref_code_prefix ?? '').$record->ref_code_count))
                     ->searchable(['ref_code_prefix', 'ref_code_count'])
                     ->sortable(),
                 TextColumn::make('invoice_number')

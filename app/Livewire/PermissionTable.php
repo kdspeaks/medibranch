@@ -2,18 +2,17 @@
 
 namespace App\Livewire;
 
-use Livewire\Attributes\On;
-use Spatie\Permission\Models\Permission;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
+use Illuminate\View\View;
+use Livewire\Attributes\On;
 use PowerComponents\LivewirePowerGrid\Button;
 use PowerComponents\LivewirePowerGrid\Column;
 use PowerComponents\LivewirePowerGrid\Facades\Filter;
-use PowerComponents\LivewirePowerGrid\Facades\Rule;
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
-use PowerComponents\LivewirePowerGrid\PowerGridFields;
+use PowerComponents\LivewirePowerGrid\Facades\Rule;
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
-use Illuminate\View\View;
+use PowerComponents\LivewirePowerGrid\PowerGridFields;
+use Spatie\Permission\Models\Permission;
 
 final class PermissionTable extends PowerGridComponent
 {
@@ -55,7 +54,7 @@ final class PermissionTable extends PowerGridComponent
                 ->searchable()
                 ->sortable(),
 
-            Column::action('Action')
+            Column::action('Action'),
         ];
     }
 
@@ -70,7 +69,7 @@ final class PermissionTable extends PowerGridComponent
     #[On('edit')]
     public function edit($rowId): void
     {
-        $this->js('alert(' . $rowId . ')');
+        $this->js('alert('.$rowId.')');
     }
 
     // public function actionsFromView($row): View
@@ -91,7 +90,7 @@ final class PermissionTable extends PowerGridComponent
                 ->slot('Delete')
                 ->id('123')
                 ->class('pg-btn-white dark:ring-pg-primary-600 dark:border-pg-primary-600 dark:hover:bg-pg-primary-700 dark:ring-offset-pg-primary-800 dark:text-pg-primary-300 dark:bg-pg-primary-700')
-                ->dispatchTo('components.ui.modal.delete', 'delete-modal', ['id' => $row->id, 'model' => 'Spatie\Permission\Models\Permission'])
+                ->dispatchTo('components.ui.modal.delete', 'delete-modal', ['id' => $row->id, 'model' => 'Spatie\Permission\Models\Permission']),
         ];
     }
 

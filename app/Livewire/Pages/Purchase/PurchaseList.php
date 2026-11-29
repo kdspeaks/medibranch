@@ -3,6 +3,7 @@
 namespace App\Livewire\Pages\Purchase;
 
 use App\Models\Purchase;
+use App\Tables\Schemas\PurchaseTableSchema;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -11,13 +12,12 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Livewire\Component;
-use App\Tables\Schemas\PurchaseTableSchema;
 
-class PurchaseList extends Component implements HasForms, HasActions, HasTable
+class PurchaseList extends Component implements HasActions, HasForms, HasTable
 {
     use InteractsWithActions;
-    use InteractsWithTable;
     use InteractsWithForms;
+    use InteractsWithTable;
 
     public function table(Table $table): Table
     {

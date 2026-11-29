@@ -2,20 +2,19 @@
 
 namespace Database\Seeders;
 
+use App\DTOs\PurchaseData;
 use App\Models\Branch;
 use App\Models\Medicine;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Services\PurchaseService;
-use App\DTOs\PurchaseData;
 use Illuminate\Database\Seeder;
 
 class PurchaseSeeder extends Seeder
 {
     public function __construct(
         private readonly PurchaseService $purchaseService,
-    ) {
-    }
+    ) {}
 
     public function run(): void
     {
@@ -50,7 +49,7 @@ class PurchaseSeeder extends Seeder
                 'supplier_id' => $suppliers->get($branchIndex % max($suppliers->count(), 1))?->id,
                 'ref_code_prefix' => 'PO/',
                 'ref_code_count' => (string) ($branchIndex + 1),
-                'invoice_number' => 'INV-' . str_pad((string) ($branchIndex + 1), 4, '0', STR_PAD_LEFT),
+                'invoice_number' => 'INV-'.str_pad((string) ($branchIndex + 1), 4, '0', STR_PAD_LEFT),
                 'purchase_date' => now()->subDays($branchIndex + 1)->toDateString(),
                 'status' => 'received',
                 'notes' => 'Seeder generated purchase.',

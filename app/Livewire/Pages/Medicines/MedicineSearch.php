@@ -3,13 +3,14 @@
 namespace App\Livewire\Pages\Medicines;
 
 use App\Livewire\Pages\Purchase\PurchaseCreate;
-use Livewire\Component;
 use App\Models\Medicine;
 use Livewire\Attributes\On;
+use Livewire\Component;
 
 class MedicineSearch extends Component
 {
     public string $query = '';
+
     public $results = [];
 
     public function updatedQuery()
@@ -17,12 +18,12 @@ class MedicineSearch extends Component
         $this->results = Medicine::query()
             ->where(function ($q) {
                 $q->where('name', 'like', "%{$this->query}%")
-                  ->orWhere('barcode', 'like', "%{$this->query}%")
-                  ->orWhere('sku', 'like', "%{$this->query}%");
+                    ->orWhere('barcode', 'like', "%{$this->query}%")
+                    ->orWhere('sku', 'like', "%{$this->query}%");
             })
             ->limit(10)
             ->get(['id', 'name', 'purchase_price', 'mrp', 'discount_on_purchase'])
-            ->map(fn($m) => $m->toArray())
+            ->map(fn ($m) => $m->toArray())
             ->toArray();
     }
 
@@ -39,7 +40,6 @@ class MedicineSearch extends Component
     // public function clearResults(): void {
     //     $this->results = [];
     // }
-
 
     // MedicineSearch.php
     public function clickItem()
