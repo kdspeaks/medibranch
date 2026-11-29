@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class InventoryLog extends Model
 {
@@ -15,12 +17,18 @@ class InventoryLog extends Model
         'source_id',
     ];
 
-    public function batch()
+    /**
+     * @return BelongsTo<InventoryBatch, $this>
+     */
+    public function batch(): BelongsTo
     {
         return $this->belongsTo(InventoryBatch::class, 'inventory_batch_id');
     }
 
-    public function source()
+    /**
+     * @return MorphTo<Model, $this>
+     */
+    public function source(): MorphTo
     {
         return $this->morphTo();
     }

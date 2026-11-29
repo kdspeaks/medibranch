@@ -8,7 +8,7 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.1",
+        "php": "^8.2",
         "blade-ui-kit/blade-icons": "^1.8",
         "filament/tables": "~4.0",
         "guzzlehttp/guzzle": "^7.2",
@@ -24,6 +24,7 @@
     "require-dev": {
         "fakerphp/faker": "^1.9.1",
         "filament/upgrade": "~4.0",
+        "larastan/larastan": "^3.0",
         "laravel/boost": "^1.8",
         "laravel/breeze": "^2.0",
         "laravel/pint": "^1.0",
@@ -65,8 +66,11 @@
         ],
         "test": "@php artisan test",
         "lint": "pint",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "baseline": "phpstan analyse --memory-limit=1G --generate-baseline",
         "check": [
             "pint --test",
+            "@analyse",
             "@test"
         ],
         "hooks": "git config core.hooksPath .githooks"
@@ -74,7 +78,9 @@
     "scripts-descriptions": {
         "test": "Run the PHPUnit test suite",
         "lint": "Fix code style with Pint",
-        "check": "Check code style and run all tests (same as CI)",
+        "analyse": "Run Larastan static analysis (level 5, with baseline)",
+        "baseline": "Regenerate the Larastan baseline (only after fixing issues)",
+        "check": "Check code style, run static analysis and all tests (same as CI)",
         "hooks": "Enable the repo's git hooks (Pint on commit)"
     },
     "extra": {

@@ -93,6 +93,12 @@ class RoutePermissionTest extends TestCase
         $this->actingAs($user)->get(route('profile'))->assertOk();
     }
 
+    public function test_purchase_policy_view_any_returns_a_boolean(): void
+    {
+        $this->assertTrue($this->branchUser('manage-purchases')->can('viewAny', Purchase::class));
+        $this->assertFalse(User::factory()->create()->can('viewAny', Purchase::class));
+    }
+
     private function branchUser(?string $permission = null): User
     {
         $role = Role::firstOrCreate(['name' => 'Staff']);

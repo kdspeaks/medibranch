@@ -12,7 +12,7 @@ class PurchasePolicy
 
     public function viewAny(User $user): bool
     {
-        return clone $user->can('manage-purchases');
+        return $user->can('manage-purchases');
     }
 
     public function view(User $user, Purchase $purchase): bool

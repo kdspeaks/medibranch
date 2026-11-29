@@ -74,10 +74,10 @@ class SiteSettings extends Component implements HasForms
             ['value' => $this->data['site_currency']]
         );
 
-        cache()->forget('settings.site_name', 'site-name');
-        cache()->forget('settings.site_branch_id', 'site-branch-id');
+        cache()->forget('settings.site_name');
+        cache()->forget('settings.site_branch_id');
         cache()->forget('settings.site_currency');
-        cache()->forget('branch', 'site-branch-id');
+        cache()->forget('branch');
 
         Notification::make()
             ->title(__('messages.settings_updated'))

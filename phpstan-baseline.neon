@@ -1,0 +1,373 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Forms/Schemas/MedicineFormSchema.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Forms/Schemas/MedicineFormSchema.php
+
+		-
+			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Forms/Schemas/PurchaseFormSchema.php
+
+		-
+			message: '#^Call to function is_numeric\(\) with float will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 4
+			path: app/Forms/Schemas/PurchaseFormSchema.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Forms/Schemas/PurchaseFormSchema.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Forms/Schemas/StockAdjustmentFormSchema.php
+
+		-
+			message: '#^Parameter \#1 \$user of class Illuminate\\Auth\\Events\\Verified constructor expects Illuminate\\Contracts\\Auth\\MustVerifyEmail, App\\Models\\User\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Auth/VerifyEmailController.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 3
+			path: app/Livewire/Pages/Branches/BranchList.php
+
+		-
+			message: '#^Property App\\Livewire\\Pages\\Branches\\BranchList\:\:\$lastBranch is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Livewire/Pages/Branches/BranchList.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 2
+			path: app/Livewire/Pages/Customers/CustomerList.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$branches\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Pages/Customers/CustomerView.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ref_code_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Pages/Medicines/Components/MedicineMovementsTable.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ref_code_prefix\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Pages/Medicines/Components/MedicineMovementsTable.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Livewire/Pages/Medicines/Components/MedicineMovementsTable.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>ref_code_count" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Livewire/Pages/Medicines/Components/MedicineMovementsTable.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>ref_code_prefix" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Livewire/Pages/Medicines/Components/MedicineMovementsTable.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ref_code_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Pages/Medicines/Components/MedicinePurchasesTable.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ref_code_prefix\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Pages/Medicines/Components/MedicinePurchasesTable.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:forBranch\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Livewire/Pages/Medicines/Components/MedicinePurchasesTable.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>ref_code_count" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Livewire/Pages/Medicines/Components/MedicinePurchasesTable.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>ref_code_prefix" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Livewire/Pages/Medicines/Components/MedicinePurchasesTable.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Pages\\Medicines\\MedicineCreate\:\:\$form\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Livewire/Pages/Medicines/MedicineCreate.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Pages\\Medicines\\MedicineEdit\:\:\$form\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Livewire/Pages/Medicines/MedicineEdit.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:forBranch\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Livewire/Pages/Medicines/MedicineView.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Livewire/Pages/Medicines/MedicineView.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Pages\\Purchase\\PurchaseCreate\:\:\$form\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Livewire/Pages/Purchase/PurchaseCreate.php
+
+		-
+			message: '#^Call to function is_numeric\(\) with float will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Livewire/Pages/Purchase/PurchaseCreate.php
+
+		-
+			message: '#^Parameter \#1 \$qty of method App\\Livewire\\Pages\\Purchase\\PurchaseCreate\:\:computeLineWithTax\(\) expects int, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Pages/Purchase/PurchaseCreate.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Pages\\Purchase\\PurchaseEdit\:\:\$form\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Livewire/Pages/Purchase/PurchaseEdit.php
+
+		-
+			message: '#^Call to function is_numeric\(\) with float will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Livewire/Pages/Purchase/PurchaseEdit.php
+
+		-
+			message: '#^Parameter \#1 \$qty of method App\\Livewire\\Pages\\Purchase\\PurchaseEdit\:\:computeLineWithTax\(\) expects int, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Pages/Purchase/PurchaseEdit.php
+
+		-
+			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Pages/Roles/RoleTable.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 14
+			path: app/Livewire/Pages/Sales/Concerns/HasSaleTable.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Pages/Sales/PosTerminal.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Pages/Sales/PosTerminal.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:available\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Livewire/Pages/Sales/PosTerminal.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 3
+			path: app/Livewire/Pages/Sales/PosTerminal.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>batch_number" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Livewire/Pages/Sales/PosTerminal.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Livewire/Pages/Sales/PosTerminal.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>rate" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Livewire/Pages/Sales/PosTerminal.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$branches\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Pages/Sales/SaleList.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Pages\\Settings\\SiteSettings\:\:\$form\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Pages/Settings/SiteSettings.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Livewire/Pages/Settings/SiteSettings.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$branches\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Inventory.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Medicine.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$branches\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Purchase.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\User\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\User\:\:\$hidden is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$hidden\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Property App\\Services\\InventoryService\:\:\$pricingService is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/InventoryService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$batch_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PurchaseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$discount_on_purchase\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PurchaseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$expiry_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PurchaseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$medicine_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PurchaseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$mfg_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PurchaseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$mrp\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PurchaseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PurchaseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PurchaseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit_purchase_price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PurchaseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SaleService.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 3
+			path: app/Tables/Schemas/MedicineTableSchema.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model&object\{pivot\: Illuminate\\Database\\Eloquent\\Relations\\Pivot\}\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: database/factories/MedicineFactory.php
+
+		-
+			message: '#^Call to an undefined method Faker\\Generator\:\:state\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: database/factories/SupplierFactory.php
