@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Pages\Medicines;
 
+use App\Models\Medicine;
 use App\Models\MedicineForm;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -14,6 +15,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Group;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
@@ -64,7 +66,19 @@ class MedicineFormList extends Component implements HasActions, HasForms, HasTab
                     ->modalHeading(__('messages.edit_form_and_units'))
                     ->schema($this->getFormSchema()),
                 DeleteAction::make()
-                    ->requiresConfirmation(),
+                    ->requiresConfirmation()
+                    ->before(function (MedicineForm $record, DeleteAction $action): void {
+                        $medicineCount = Medicine::withTrashed()->where('medicine_form_id', $record->id)->count();
+
+                        if ($medicineCount > 0) {
+                            Notification::make()
+                                ->title(__('messages.form_in_use', ['count' => $medicineCount]))
+                                ->danger()
+                                ->send();
+
+                            $action->cancel();
+                        }
+                    }),
             ])
             ->paginated([10, 20, 50, 100, 'all'])
             ->defaultPaginationPageOption(20)

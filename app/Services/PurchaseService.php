@@ -65,6 +65,8 @@ class PurchaseService
      */
     private function update(Purchase $purchase, array $data, array $items): Purchase
     {
+        $purchase = Purchase::query()->whereKey($purchase->getKey())->lockForUpdate()->firstOrFail();
+
         if ($purchase->status === 'received' || $purchase->items()->where('status', 'stocked')->exists()) {
             throw ValidationException::withMessages([
                 'status' => 'Received purchases cannot be edited safely after stock has been added.',

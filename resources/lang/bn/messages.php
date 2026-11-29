@@ -140,7 +140,7 @@ return [
     'import_medicines' => 'ওষুধ আমদানি করুন',
     'excel_file' => 'এক্সেল ফাইল (.xlsx)',
     'import_successful' => 'আমদানি সফল',
-    'import_successful_body' => ':new টি নতুন ওষুধ আমদানি করা হয়েছে এবং :updated টি বিদ্যমান ওষুধ আপডেট করা হয়েছে।',
+    'import_successful_body' => ':new টি নতুন ওষুধ আমদানি করা হয়েছে এবং :updated টি বিদ্যমান ওষুধ আপডেট করা হয়েছে। :skipped টি মুছে ফেলা ওষুধ বাদ দেওয়া হয়েছে।',
 
     // Purchases
     'purchase_details' => 'ক্রয়ের বিবরণ',
@@ -246,6 +246,8 @@ return [
     'expiry_date' => 'Expiry Date',
     'edit_transaction' => 'লেনদেন সম্পাদনা করুন',
     'cannot_assign_super_admin' => 'শুধুমাত্র সুপার অ্যাডমিন সুপার অ্যাডমিন রোল দিতে পারেন।',
+    'transaction_updated' => 'লেনদেন সফলভাবে আপডেট হয়েছে।',
+    'form_in_use' => 'এই ফর্মটি :count টি ওষুধে ব্যবহৃত হচ্ছে। মুছে ফেলার আগে সেগুলি পরিবর্তন করুন।',
     'tax_in_use' => 'এই ট্যাক্সটি :count টি ওষুধে ব্যবহৃত হচ্ছে। মুছে ফেলার আগে সেগুলি পরিবর্তন করুন।',
     'invalid_branch' => 'নির্বাচিত শাখায় আপনার প্রবেশাধিকার নেই।',
     'invalid_cart_quantity' => 'কার্টের প্রতিটি আইটেমের পরিমাণ অন্তত ১ হতে হবে।',

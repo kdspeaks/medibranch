@@ -61,22 +61,24 @@ class SiteSettings extends Component implements HasForms
 
     public function save()
     {
-        Setting::updateOrCreate(
-            ['key' => 'site_name'],
-            ['value' => $this->data['site_name']]
-        );
-        Setting::updateOrCreate(
-            ['key' => 'site_branch_id'],
-            ['value' => $this->data['site_branch_id']]
-        );
-        Setting::updateOrCreate(
-            ['key' => 'site_currency'],
-            ['value' => $this->data['site_currency']]
-        );
+        abort_unless(auth()->user()?->can('manage-settings'), 403);
 
-        cache()->forget('settings.site_name');
-        cache()->forget('settings.site_branch_id');
-        cache()->forget('settings.site_currency');
+        $state = $this->form->getState();
+
+        $settings = [
+            'site_name' => $state['site_name'],
+            'site_currency' => $state['site_currency'],
+        ];
+
+        if (auth()->user()->can('manage-branches')) {
+            $settings['site_branch_id'] = $state['site_branch_id'];
+        }
+
+        foreach ($settings as $key => $value) {
+            Setting::updateOrCreate(['key' => $key], ['value' => $value]);
+            cache()->forget("settings.{$key}");
+        }
+
         cache()->forget('branch');
 
         Notification::make()
@@ -86,7 +88,7 @@ class SiteSettings extends Component implements HasForms
             ->send();
 
         // 🔥 Dispatch browser event with new value
-        $this->dispatch('site-name-updated', site_name: $this->data['site_name']);
+        $this->dispatch('site-name-updated', site_name: $state['site_name']);
         $this->dispatch('branch-name-updated', branch_name: activeBranch()?->name);
     }
 

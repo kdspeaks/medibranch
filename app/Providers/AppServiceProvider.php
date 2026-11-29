@@ -45,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
             return $user->hasRole('Super Admin') ? true : null;
         });
 
+        Gate::define('print-receipts', fn ($user): bool => $user->canAny(['manage-sales', 'manage-pos']));
+
         FilamentView::spa();
     }
 }

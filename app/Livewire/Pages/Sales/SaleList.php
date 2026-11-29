@@ -28,10 +28,7 @@ class SaleList extends Component implements HasActions, HasForms, HasTable
             ->query(
                 Sale::query()
                     ->with(['customer', 'branch', 'user'])
-                    ->when(
-                        ! auth()->user()?->hasRole('Super Admin'),
-                        fn ($q) => $q->where('branch_id', activeBranch()?->id)
-                    )
+                    ->visibleTo(auth()->user())
                     ->latest()
             )
             ->columns($this->getSaleTableColumns())

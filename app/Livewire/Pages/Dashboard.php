@@ -12,15 +12,12 @@ class Dashboard extends Component
 {
     public function render()
     {
-        $branchId = activeBranch()?->id;
+        $todaySales = Sale::query()
+            ->visibleTo(auth()->user())
+            ->whereDate('created_at', Carbon::today());
 
-        $todaySalesAmount = Sale::when($branchId, fn ($q) => $q->where('branch_id', $branchId))
-            ->whereDate('created_at', Carbon::today())
-            ->sum('total_amount');
-
-        $todaySalesCount = Sale::when($branchId, fn ($q) => $q->where('branch_id', $branchId))
-            ->whereDate('created_at', Carbon::today())
-            ->count();
+        $todaySalesAmount = (clone $todaySales)->sum('total_amount');
+        $todaySalesCount = (clone $todaySales)->count();
 
         $totalCustomers = Customer::count();
         $totalMedicines = Medicine::count();

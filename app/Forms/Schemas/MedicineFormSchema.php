@@ -71,6 +71,7 @@ class MedicineFormSchema
                                 FileUpload::make('logo')
                                     ->label(__('messages.logo') ?? 'Logo')
                                     ->image()
+                                    ->acceptedFileTypes(ImageOptimizerService::ACCEPTED_MIME_TYPES)
                                     ->disk('public')
                                     ->directory('manufacturers/logos')
                                     ->maxSize(2048)

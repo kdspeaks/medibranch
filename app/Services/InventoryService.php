@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Inventory;
 use App\Models\InventoryBatch;
+use App\Models\InventoryLog;
 use App\Models\Medicine;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -150,6 +151,110 @@ class InventoryService
 
             return $inventory->fresh();
         });
+    }
+
+    /**
+     * Correct a manual (source-less) stock movement: its date, reason, quantity and,
+     * for stock-in, its batch details. Rows are locked so concurrent edits cannot
+     * corrupt batch quantities.
+     *
+     * @param  array{created_at?: mixed, reason?: ?string, quantity: int|string, batch_number?: ?string, mfg_date?: mixed, expiry_date?: mixed, mrp?: mixed}  $data
+     *
+     * @throws RuntimeException when the change would make a batch negative or the log is not manual
+     */
+    public function correctManualLog(InventoryLog $log, array $data): InventoryLog
+    {
+        return DB::transaction(function () use ($log, $data): InventoryLog {
+            $log = InventoryLog::query()->lockForUpdate()->findOrFail($log->getKey());
+
+            if ($log->source_type !== null) {
+                throw new RuntimeException('Only manual stock adjustments can be edited.');
+            }
+
+            $log->created_at = $data['created_at'] ?? $log->created_at;
+            $log->reason = $data['reason'] ?? $log->reason;
+
+            $newQty = (int) $data['quantity'];
+            $oldQty = $log->quantity;
+            $oldBatch = InventoryBatch::query()->lockForUpdate()->findOrFail($log->inventory_batch_id);
+            $inventory = $oldBatch->inventory;
+
+            if ($log->type === 'in') {
+                $newBatchNumber = array_key_exists('batch_number', $data) ? $data['batch_number'] : $oldBatch->batch_number;
+
+                if ($oldBatch->batch_number !== $newBatchNumber) {
+                    $newBatch = $inventory->batches()->where('batch_number', $newBatchNumber)->lockForUpdate()->first()
+                        ?? $inventory->batches()->create([
+                            'batch_number' => $newBatchNumber,
+                            'quantity' => 0,
+                            'available_quantity' => 0,
+                            'mfg_date' => $data['mfg_date'] ?? $oldBatch->mfg_date,
+                            'expiry_date' => $data['expiry_date'] ?? $oldBatch->expiry_date,
+                            'unit_purchase_price' => $oldBatch->unit_purchase_price,
+                            'mrp' => $data['mrp'] ?? $oldBatch->mrp,
+                            'discount_on_purchase' => $oldBatch->discount_on_purchase,
+                            'status' => 'active',
+                        ]);
+
+                    $this->applyBatchDetails($newBatch, $data);
+
+                    $oldBatch->quantity -= $oldQty;
+                    $oldBatch->available_quantity -= $oldQty;
+
+                    if ($oldBatch->available_quantity < 0) {
+                        throw new RuntimeException("Cannot move stock: old batch '{$oldBatch->batch_number}' does not have enough available quantity.");
+                    }
+
+                    $oldBatch->save();
+
+                    $newBatch->quantity += $newQty;
+                    $newBatch->available_quantity += $newQty;
+                    $newBatch->save();
+
+                    $log->inventory_batch_id = $newBatch->id;
+                } else {
+                    $diff = $newQty - $oldQty;
+                    $oldBatch->quantity += $diff;
+                    $oldBatch->available_quantity += $diff;
+
+                    if ($oldBatch->available_quantity < 0) {
+                        throw new RuntimeException('Cannot reduce quantity below what has already been consumed.');
+                    }
+
+                    $this->applyBatchDetails($oldBatch, $data);
+                    $oldBatch->save();
+                }
+
+                if (filled($data['mrp'] ?? null)) {
+                    $inventory->medicine->update(['mrp' => $data['mrp']]);
+                }
+            } elseif ($log->type === 'out') {
+                $oldBatch->available_quantity -= $newQty - $oldQty;
+
+                if ($oldBatch->available_quantity < 0) {
+                    throw new RuntimeException('Cannot increase out quantity beyond what is available in the batch.');
+                }
+
+                $oldBatch->save();
+            }
+
+            $log->quantity = $newQty;
+            $log->save();
+
+            return $log;
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function applyBatchDetails(InventoryBatch $batch, array $data): void
+    {
+        foreach (['mfg_date', 'expiry_date', 'mrp'] as $attribute) {
+            if (array_key_exists($attribute, $data)) {
+                $batch->{$attribute} = $data[$attribute];
+            }
+        }
     }
 
     /**

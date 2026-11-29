@@ -52,6 +52,7 @@ class MedicineList extends Component implements HasActions, HasForms, HasTable
                     ->body(__('messages.import_successful_body', [
                         'new' => $import->importedCount,
                         'updated' => $import->updatedCount,
+                        'skipped' => $import->skippedCount,
                     ]))
                     ->success()
                     ->send();

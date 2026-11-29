@@ -93,6 +93,15 @@ class RoutePermissionTest extends TestCase
         $this->actingAs($user)->get(route('profile'))->assertOk();
     }
 
+    public function test_pos_users_can_print_receipts_for_their_branch(): void
+    {
+        $sale = Sale::factory()->create(['branch_id' => $this->branch->id]);
+
+        $this->actingAs($this->branchUser('manage-pos'))
+            ->get(route('sales.receipt', $sale))
+            ->assertOk();
+    }
+
     public function test_purchase_policy_view_any_returns_a_boolean(): void
     {
         $this->assertTrue($this->branchUser('manage-purchases')->can('viewAny', Purchase::class));

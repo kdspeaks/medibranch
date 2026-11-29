@@ -61,6 +61,7 @@ class ManufacturerList extends Component implements HasActions, HasForms, HasTab
                     FileUpload::make('logo')
                         ->label(__('messages.logo'))
                         ->image()
+                        ->acceptedFileTypes(ImageOptimizerService::ACCEPTED_MIME_TYPES)
                         ->disk('public')
                         ->directory('manufacturers/logos')
                         ->maxSize(2048)

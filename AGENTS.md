@@ -155,7 +155,12 @@ database/
   - Throws `RuntimeException` when the medicine has no inventory row in the branch, stock is insufficient, or quantity < 1.
 - Stock-in merges into an existing batch only when `batch_number`, `mrp`, `unit_purchase_price`, `mfg_date` and `expiry_date` all match and the batch is `active`; otherwise it creates a new batch. A merge never overwrites dates or status.
 - `purchases.total_amount` is the sum of line totals including tax (`PricingService::lineWithTax`).
-- Received purchases are protected from unsafe edits.
+- Received purchases are protected from unsafe edits. `PurchaseService::update()` re-reads the purchase with `lockForUpdate()`, so a stale copy cannot receive it twice.
+- Editing a manual stock movement goes through `InventoryService::correctManualLog()` (row-locked), never direct batch writes in a component.
+- `Purchase` and `Supplier` use `SoftDeletes`. `Purchase::supplier()` includes trashed suppliers so purchase history keeps the name.
+- `MedicinesImport` runs in one transaction, updates only the attributes whose cells are filled, never re-activates a medicine, and skips soft-deleted barcodes (`skippedCount`).
+- Logo uploads accept PNG, JPEG, WebP or GIF only (`ImageOptimizerService::ACCEPTED_MIME_TYPES`) and are always re-encoded to WebP. Never store an upload as-is.
+- Deleting a `Tax` or `MedicineForm` that medicines still use is blocked in the table action.
 
 ## Branch & Auth Rules
 - `activeBranch()` helper: returns first active branch for non-super-admin users, or the configured site branch for super admins.
@@ -166,6 +171,9 @@ database/
 - `User` helpers: `isSuperAdmin()`, `activeBranchIds()`, `canAccessBranch($id)` (pivot only, used by policies), `canAccessActiveBranch($id)`, and `resolveBranchScope($requestedId)`. The last returns null (all branches) only for super admins, otherwise a permitted branch id or `0` (matches nothing).
 - Never trust a client-writable branch id (public Livewire property, child-component prop). Resolve it server-side with `resolveBranchScope()` / `canAccessActiveBranch()`, as `PosTerminal`, `MedicineView` and the `ScopesToUserBranch` tables do.
 - User management: nobody can change their own roles, and only Super Admins can assign the `Super Admin` role (`ChangeRole` modal + `UserList` form).
+- Sale queries for lists, stats or the dashboard use `Sale::query()->visibleTo(auth()->user())`. It returns all sales for super admins, otherwise all of the user's **active** branches, and nothing when they have none.
+- The `print-receipts` gate (`manage-sales` OR `manage-pos`, defined in `AppServiceProvider`) protects `sales.receipt`.
+- Public registration is off: `config('auth.registration_enabled')` / `REGISTRATION_ENABLED`, default false. Staff accounts are created from the Users page.
 
 ## Permission Rules
 - Permission slugs are **hyphenated only**: `manage-medicines`, `manage-purchases`, `manage-sales`, `manage-pos`, `manage-customers`, `manage-suppliers`, `manage-manufacturers`, `manage-branches`, `manage-users`, `manage-roles-permission`, `manage-settings`.
@@ -247,10 +255,12 @@ database/
 ## Known Legacy / Cleanup Areas
 - The `ChangeRole`, `CreatePermission` and `Delete` modals still dispatch `pg:eventRefresh-*` events from the PowerGrid era. Nothing listens to them anymore.
 - `app/Tables/Schemas/` — static Filament table builders used by `MedicineList` and `PurchaseList`. Other pages define `table()` inline.
-- Open review findings (medium/low) still to fix: unlocked purchase receive, `ref_code_count` stored as VARCHAR, `SiteSettings::save()` skipping form validation, SVG logo uploads, receipt route requiring `manage-sales` while POS users have `manage-pos`, unscoped `CustomerView` sales, hard deletes on Supplier/Purchase despite `deleted_at` columns, hardcoded English strings in the POS view.
+- `purchases.ref_code_count` is a VARCHAR column. Always use `Purchase::nextRefCodeCount()` (numeric cast, includes trashed), never `max('ref_code_count')`.
+- Open review findings (low) still to fix: many hardcoded English strings (POS view, MedicineView alerts and labels, Medicine create notifications), customers with sales can be hard-deleted, medicines with stock can be soft-deleted, core permissions can be renamed or deleted from PermissionList, `payment_status` is always `paid`, `/lang/{locale}` accepts any locale, the `activeBranch()`/`setting()` caches never expire and aren't cleared when a branch changes, sortable `quantity`/`reference` columns have no real database column, the remaining `MedicineTableSchema` issues, and the Larastan baseline.
 
 ## Workflow & Tooling
-- `composer check` runs exactly what CI runs: `pint --test` + the full PHPUnit suite. Run it before pushing.
+- `composer check` runs exactly what CI runs: `pint --test`, Larastan (`composer analyse`) and the full PHPUnit suite. Run it before pushing.
+- Larastan runs at level 5 with `phpstan-baseline.neon`. New code must not add errors. Fix an issue instead of baselining it, and after fixing baselined issues run `composer baseline` so the list only shrinks. Give model relations generic return types (`@return HasMany<Sale, $this>`) so Larastan can follow scopes.
 - `composer test`, `composer lint` (Pint fix), `composer hooks` (once per clone: enables `.githooks/pre-commit`, which runs Pint on staged PHP files).
 - CI: `.github/workflows/ci.yml` runs on pushes to `master` and on pull requests (PHP 8.2, MySQL 8).
 - Work on short-lived branches, merge to `master` when CI is green, and keep commits small and focused.

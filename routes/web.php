@@ -97,7 +97,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->middleware('can:manage-sales')
             ->name('sales');
         Route::get('/{sale}/receipt', [SaleController::class, 'receipt'])
-            ->middleware('can:manage-sales')
+            ->middleware('can:print-receipts')
             ->name('sales.receipt');
         Route::get('/view/{sale}', SaleView::class)
             ->middleware('can:manage-sales')

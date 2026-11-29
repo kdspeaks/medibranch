@@ -141,7 +141,7 @@ return [
     'import_medicines' => 'Import Medicines',
     'excel_file' => 'Excel File (.xlsx)',
     'import_successful' => 'Import Successful',
-    'import_successful_body' => 'Imported :new new medicines and updated :updated existing medicines.',
+    'import_successful_body' => 'Imported :new new medicines and updated :updated existing medicines. Skipped :skipped deleted medicines.',
 
     // Purchases
     'purchase_details' => 'Purchase Details',
@@ -256,6 +256,8 @@ return [
     'last_sale' => 'Last Sale',
     'never_sold' => 'Never',
     'cannot_assign_super_admin' => 'Only a Super Admin can assign the Super Admin role.',
+    'transaction_updated' => 'Transaction updated successfully.',
+    'form_in_use' => 'This form is used by :count medicine(s). Reassign them before deleting it.',
     'tax_in_use' => 'This tax is used by :count medicine(s). Reassign them before deleting it.',
     'invalid_branch' => 'You do not have access to the selected branch.',
     'invalid_cart_quantity' => 'Each cart item must have a quantity of at least 1.',

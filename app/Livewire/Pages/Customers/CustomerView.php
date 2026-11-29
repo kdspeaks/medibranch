@@ -36,7 +36,13 @@ class CustomerView extends Component implements HasActions, HasForms, HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(Sale::where('customer_id', $this->customer->id)->latest('id'))
+            ->query(
+                Sale::query()
+                    ->with(['customer', 'branch', 'user'])
+                    ->where('customer_id', $this->customer->id)
+                    ->visibleTo(auth()->user())
+                    ->latest('id')
+            )
             ->columns($this->getSaleTableColumns())
             ->filters($this->getSaleTableFilters())
             ->actions($this->getSaleTableActions())
@@ -47,8 +53,10 @@ class CustomerView extends Component implements HasActions, HasForms, HasTable
 
     public function render()
     {
-        $totalPurchases = $this->customer->sales()->count();
-        $totalSpent = $this->customer->sales()->where('payment_status', 'paid')->sum('total_amount');
+        $visibleSales = fn () => $this->customer->sales()->visibleTo(auth()->user());
+
+        $totalPurchases = $visibleSales()->count();
+        $totalSpent = $visibleSales()->where('payment_status', 'paid')->sum('total_amount');
 
         return view('livewire.customers.customer-view', [
             'totalPurchases' => $totalPurchases,

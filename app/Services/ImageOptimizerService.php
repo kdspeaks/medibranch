@@ -5,11 +5,18 @@ namespace App\Services;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 class ImageOptimizerService
 {
+    /** @var list<string> */
+    public const ACCEPTED_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+
     /**
-     * Resize and compress an uploaded image to lightweight WebP format.
+     * Resize and compress an uploaded raster image to WebP. The file is always
+     * re-encoded, so nothing uploaded (e.g. SVG with embedded script) is stored as-is.
+     *
+     * @throws InvalidArgumentException when the file is not a decodable raster image
      */
     public function optimizeAndStore(
         UploadedFile $file,
@@ -19,24 +26,16 @@ class ImageOptimizerService
         int $quality = 80,
         string $disk = 'public'
     ): string {
-        $mime = $file->getMimeType();
-
-        // If SVG, store directly to preserve vector paths
-        if ($mime === 'image/svg+xml') {
-            return $file->store($directory, $disk);
+        if (! in_array($file->getMimeType(), self::ACCEPTED_MIME_TYPES, true)) {
+            throw new InvalidArgumentException('Only PNG, JPEG, WebP or GIF images can be uploaded.');
         }
 
         $realPath = $file->getRealPath();
         $content = $realPath ? file_get_contents($realPath) : null;
-
-        if (! $content) {
-            return $file->store($directory, $disk);
-        }
-
-        $sourceImage = @imagecreatefromstring($content);
+        $sourceImage = $content ? @imagecreatefromstring($content) : false;
 
         if (! $sourceImage) {
-            return $file->store($directory, $disk);
+            throw new InvalidArgumentException('The uploaded file is not a valid image.');
         }
 
         $origWidth = imagesx($sourceImage);

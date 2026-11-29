@@ -90,7 +90,7 @@ class PurchaseFormSchema
                             ->prefixIcon(Heroicon::NumberedList),
                         TextInput::make('ref_code_count')
                             ->prefixIcon(Heroicon::Hashtag)
-                            ->default(fn () => (Purchase::max('ref_code_count') ?? 0) + 1),
+                            ->default(fn () => Purchase::nextRefCodeCount()),
                     ])->label(__('messages.reference_no'))->columns(2),
 
                     TextInput::make('invoice_number')
