@@ -62,7 +62,20 @@
         ],
         "post-create-project-cmd": [
             "@php artisan key:generate --ansi"
-        ]
+        ],
+        "test": "@php artisan test",
+        "lint": "pint",
+        "check": [
+            "pint --test",
+            "@test"
+        ],
+        "hooks": "git config core.hooksPath .githooks"
+    },
+    "scripts-descriptions": {
+        "test": "Run the PHPUnit test suite",
+        "lint": "Fix code style with Pint",
+        "check": "Check code style and run all tests (same as CI)",
+        "hooks": "Enable the repo's git hooks (Pint on commit)"
     },
     "extra": {
         "laravel": {

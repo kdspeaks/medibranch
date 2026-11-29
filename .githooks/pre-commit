@@ -1,0 +1,11 @@
+#!/bin/sh
+# Format staged PHP files with Pint before each commit.
+# Enable once per clone with: composer hooks
+
+files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.php')
+
+[ -z "$files" ] && exit 0
+
+php vendor/bin/pint $files || exit 1
+
+git add $files
