@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Inventory;
 use App\Models\InventoryBatch;
+use App\Models\Medicine;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +73,7 @@ class InventoryService
 
         $this->log($batch, 'in', $quantity, $reason, $source);
 
-        $medicine = \App\Models\Medicine::find($medicineId);
+        $medicine = Medicine::find($medicineId);
         if ($medicine) {
             // Update medicine prices if they are zero, or if the new purchase price is different
             $medicine->update([

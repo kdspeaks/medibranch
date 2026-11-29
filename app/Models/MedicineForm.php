@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MedicineForm extends Model
@@ -13,7 +14,7 @@ class MedicineForm extends Model
         'is_active' => 'boolean',
     ];
 
-    public function units(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    public function units(): BelongsToMany
     {
         return $this->belongsToMany(MedicineUnit::class, 'medicine_form_unit');
     }

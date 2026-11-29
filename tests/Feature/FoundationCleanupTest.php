@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\DTOs\PurchaseData;
 use App\Models\Branch;
 use App\Models\Medicine;
 use App\Models\Purchase;
@@ -29,7 +30,7 @@ class FoundationCleanupTest extends TestCase
             'discount_on_purchase' => 10,
         ]);
 
-        $purchase = app(PurchaseService::class)->save(\App\DTOs\PurchaseData::fromArray([
+        $purchase = app(PurchaseService::class)->save(PurchaseData::fromArray([
             'branch_id' => $branch->id,
             'ref_code_prefix' => 'PO/',
             'ref_code_count' => '1',

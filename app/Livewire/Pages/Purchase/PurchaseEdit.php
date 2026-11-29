@@ -12,6 +12,7 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class PurchaseEdit extends Component implements HasActions, HasForms
@@ -27,7 +28,7 @@ class PurchaseEdit extends Component implements HasActions, HasForms
      */
     public function mount(Purchase $purchase): void
     {
-        \Illuminate\Support\Facades\Gate::authorize('update', $purchase);
+        Gate::authorize('update', $purchase);
 
         $this->purchaseModel = $purchase->load('items');
 

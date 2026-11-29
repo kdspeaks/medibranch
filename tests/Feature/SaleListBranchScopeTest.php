@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Pages\Sales\SaleList;
 use App\Models\Branch;
 use App\Models\Medicine;
 use App\Models\User;
@@ -63,7 +64,7 @@ class SaleListBranchScopeTest extends TestCase
         );
 
         Livewire::actingAs($user)
-            ->test(\App\Livewire\Pages\Sales\SaleList::class)
+            ->test(SaleList::class)
             ->assertSee($ownSale->invoice_number)
             ->assertDontSee($otherSale->invoice_number);
     }
@@ -114,7 +115,7 @@ class SaleListBranchScopeTest extends TestCase
         );
 
         Livewire::actingAs($superAdmin)
-            ->test(\App\Livewire\Pages\Sales\SaleList::class)
+            ->test(SaleList::class)
             ->assertSee($saleA->invoice_number)
             ->assertSee($saleB->invoice_number);
     }

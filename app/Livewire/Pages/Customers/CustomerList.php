@@ -6,6 +6,7 @@ use App\Models\Customer;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
@@ -26,9 +27,9 @@ class CustomerList extends Component implements HasActions, HasForms, HasTable
     use InteractsWithForms;
     use InteractsWithTable;
 
-    public function createAction(): \Filament\Actions\Action
+    public function createAction(): Action
     {
-        return \Filament\Actions\CreateAction::make('create')
+        return CreateAction::make('create')
             ->modalHeading(__('messages.create_customer'))
             ->model(Customer::class)
             ->label(__('messages.create_customer'))

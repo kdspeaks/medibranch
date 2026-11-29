@@ -3,6 +3,7 @@
 namespace App\Forms\Schemas;
 
 use App\Models\Manufacturer;
+use App\Models\MedicineForm;
 use App\Models\Tax;
 use App\Services\ImageOptimizerService;
 use Filament\Actions\Action;
@@ -13,6 +14,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Symfony\Component\Intl\Countries;
@@ -50,7 +52,7 @@ class MedicineFormSchema
                             return Action::make('generateBarcode')
                                 ->icon('heroicon-m-sparkles')
                                 ->tooltip(__('messages.generate_barcode'))
-                                ->action(function (\Filament\Schemas\Components\Utilities\Set $set) {
+                                ->action(function (Set $set) {
                                     $set('barcode', rand(1000000000, 9999999999));
                                 });
                         }),
@@ -124,7 +126,7 @@ class MedicineFormSchema
                     ->afterStateUpdated($afterStateUpdatedSku),
 
                 Select::make('medicine_form_id')
-                    ->options(\App\Models\MedicineForm::where('is_active', true)->pluck('name', 'id'))
+                    ->options(MedicineForm::where('is_active', true)->pluck('name', 'id'))
                     ->label(__('messages.form'))
                     ->native(false)
                     ->searchable()
@@ -148,7 +150,7 @@ class MedicineFormSchema
                         if (! $formId) {
                             return [];
                         }
-                        $form = \App\Models\MedicineForm::find($formId);
+                        $form = MedicineForm::find($formId);
 
                         return $form ? $form->units()->where('medicine_units.is_active', true)->pluck('medicine_units.name', 'medicine_units.id') : [];
                     })

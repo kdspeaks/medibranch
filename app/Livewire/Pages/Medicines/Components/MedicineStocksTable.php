@@ -13,6 +13,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Livewire\Attributes\Reactive;
 use Livewire\Component;
 
 class MedicineStocksTable extends Component implements HasActions, HasForms, HasTable
@@ -24,7 +25,7 @@ class MedicineStocksTable extends Component implements HasActions, HasForms, Has
 
     public Medicine $medicine;
 
-    #[\Livewire\Attributes\Reactive]
+    #[Reactive]
     public ?int $branchId = null;
 
     public function table(Table $table): Table

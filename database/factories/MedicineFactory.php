@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Manufacturer;
 use App\Models\Medicine;
+use App\Models\MedicineForm;
 use App\Models\Tax;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -15,7 +16,7 @@ class MedicineFactory extends Factory
     public function definition(): array
     {
         $name = $this->faker->unique()->word().' '.$this->faker->randomElement(['Album', 'Tincture', 'Plus', 'Mix']);
-        $form = \App\Models\MedicineForm::inRandomOrder()->first();
+        $form = MedicineForm::inRandomOrder()->first();
         $unit = $form ? $form->units()->inRandomOrder()->first() : null;
 
         return [

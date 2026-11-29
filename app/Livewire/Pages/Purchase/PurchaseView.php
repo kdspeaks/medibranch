@@ -3,6 +3,7 @@
 namespace App\Livewire\Pages\Purchase;
 
 use App\Models\Purchase;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class PurchaseView extends Component
@@ -11,7 +12,7 @@ class PurchaseView extends Component
 
     public function mount(Purchase $purchase): void
     {
-        \Illuminate\Support\Facades\Gate::authorize('view', $purchase);
+        Gate::authorize('view', $purchase);
 
         $this->purchase = $purchase->load([
             'branch',

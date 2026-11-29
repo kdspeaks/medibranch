@@ -3,7 +3,10 @@
 namespace App\Services;
 
 use App\DTOs\MedicineData;
+use App\Models\Manufacturer;
 use App\Models\Medicine;
+use App\Models\MedicineForm;
+use App\Models\MedicineUnit;
 
 class MedicineService
 {
@@ -59,9 +62,9 @@ class MedicineService
     ): string {
         $potencyStr = $potency ? $potency.'-' : '';
 
-        $form = \App\Models\MedicineForm::find($medicineFormId);
-        $unit = \App\Models\MedicineUnit::find($medicineUnitId);
-        $brand = $manufacturerId ? \App\Models\Manufacturer::find($manufacturerId) : null;
+        $form = MedicineForm::find($medicineFormId);
+        $unit = MedicineUnit::find($medicineUnitId);
+        $brand = $manufacturerId ? Manufacturer::find($manufacturerId) : null;
 
         $formName = $form ? $form->name : '';
         $formShort = $formName ? substr($formName, 0, 3) : '';

@@ -2,6 +2,8 @@
 
 namespace App\Forms\Schemas;
 
+use App\Models\Branch;
+use App\Models\InventoryBatch;
 use App\Models\InventoryLog;
 use App\Models\Medicine;
 use Filament\Forms\Components\DatePicker;
@@ -35,7 +37,7 @@ class StockAdjustmentFormSchema
                 ->label(__('messages.branch'))
                 ->options(function () use ($isSuperAdmin) {
                     if ($isSuperAdmin) {
-                        return \App\Models\Branch::pluck('name', 'id');
+                        return Branch::pluck('name', 'id');
                     }
 
                     return auth()->user()?->branches()->where('is_active', true)->pluck('branches.name', 'branches.id') ?? [];
@@ -141,7 +143,7 @@ class StockAdjustmentFormSchema
                         return [];
                     }
 
-                    return \App\Models\InventoryBatch::query()
+                    return InventoryBatch::query()
                         ->whereHas('inventory', fn ($q) => $q->where('medicine_id', $medicine->id)->where('branch_id', $branchId))
                         ->available()
                         ->get()

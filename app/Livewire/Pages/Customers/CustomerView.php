@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Pages\Customers;
 
+use App\Livewire\Pages\Sales\Concerns\HasSaleTable;
 use App\Models\Customer;
 use App\Models\Sale;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -30,7 +31,7 @@ class CustomerView extends Component implements HasActions, HasForms, HasTable
         $this->customer = $customer;
     }
 
-    use \App\Livewire\Pages\Sales\Concerns\HasSaleTable;
+    use HasSaleTable;
 
     public function table(Table $table): Table
     {

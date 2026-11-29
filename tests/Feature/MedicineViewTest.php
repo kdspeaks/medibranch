@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\DTOs\PurchaseData;
 use App\Models\Branch;
 use App\Models\Medicine;
 use App\Models\Supplier;
@@ -26,7 +27,7 @@ class MedicineViewTest extends TestCase
             'sku' => 'ARS-30CH',
         ]);
 
-        app(PurchaseService::class)->save(\App\DTOs\PurchaseData::fromArray([
+        app(PurchaseService::class)->save(PurchaseData::fromArray([
             'branch_id' => $branch->id,
             'supplier_id' => $supplier->id,
             'ref_code_prefix' => 'PO/',

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Pages\Medicines\Components;
 
+use App\Forms\Schemas\StockAdjustmentFormSchema;
 use App\Livewire\Pages\Medicines\Concerns\ScopesToUserBranch;
 use App\Models\InventoryLog;
 use App\Models\Medicine;
@@ -18,6 +19,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Reactive;
 use Livewire\Component;
 
 class MedicineMovementsTable extends Component implements HasActions, HasForms, HasTable
@@ -29,7 +31,7 @@ class MedicineMovementsTable extends Component implements HasActions, HasForms, 
 
     public Medicine $medicine;
 
-    #[\Livewire\Attributes\Reactive]
+    #[Reactive]
     public ?int $branchId = null;
 
     public function table(Table $table): Table
@@ -95,7 +97,7 @@ class MedicineMovementsTable extends Component implements HasActions, HasForms, 
             ->actions([
                 EditAction::make()
                     ->modalHeading(__('messages.edit_transaction'))
-                    ->form(\App\Forms\Schemas\StockAdjustmentFormSchema::schema(
+                    ->form(StockAdjustmentFormSchema::schema(
                         medicine: $this->medicine,
                         isEdit: true
                     ))

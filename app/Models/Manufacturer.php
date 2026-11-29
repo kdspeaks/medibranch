@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 class Manufacturer extends Model
 {
@@ -23,7 +24,7 @@ class Manufacturer extends Model
 
     public function getLogoUrlAttribute(): ?string
     {
-        return $this->logo ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->logo) : null;
+        return $this->logo ? Storage::disk('public')->url($this->logo) : null;
     }
 
     protected $casts = [

@@ -3,6 +3,7 @@
 namespace App\Livewire\Pages\Medicines\Components;
 
 use App\Livewire\Pages\Medicines\Concerns\ScopesToUserBranch;
+use App\Models\InventoryBatch;
 use App\Models\Medicine;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -12,6 +13,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Livewire\Attributes\Reactive;
 use Livewire\Component;
 
 class MedicineBatchesTable extends Component implements HasActions, HasForms, HasTable
@@ -23,14 +25,14 @@ class MedicineBatchesTable extends Component implements HasActions, HasForms, Ha
 
     public Medicine $medicine;
 
-    #[\Livewire\Attributes\Reactive]
+    #[Reactive]
     public ?int $branchId = null;
 
     public function table(Table $table): Table
     {
         return $table
             ->query(
-                \App\Models\InventoryBatch::query()
+                InventoryBatch::query()
                     ->whereHas('inventory', fn ($q) => $q->where('medicine_id', $this->medicine->id))
                     ->with('inventory.branch')
                     ->when(($branchId = $this->scopedBranchId()) !== null, fn ($query) => $query->whereHas('inventory', fn ($inventory) => $inventory->forBranch($branchId)))
