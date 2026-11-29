@@ -2,25 +2,28 @@
 
 namespace App\Livewire\Pages\Medicines\Components;
 
+use App\Livewire\Pages\Medicines\Concerns\ScopesToUserBranch;
 use App\Models\Medicine;
 use App\Models\PurchaseItem;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use Filament\Actions\Contracts\HasActions;
-use Filament\Actions\Concerns\InteractsWithActions;
 use Livewire\Component;
 
-class MedicinePurchasesTable extends Component implements HasForms, HasTable, HasActions
+class MedicinePurchasesTable extends Component implements HasActions, HasForms, HasTable
 {
+    use InteractsWithActions;
     use InteractsWithForms;
     use InteractsWithTable;
-    use InteractsWithActions;
+    use ScopesToUserBranch;
 
     public Medicine $medicine;
+
     #[\Livewire\Attributes\Reactive]
     public ?int $branchId = null;
 
@@ -31,7 +34,7 @@ class MedicinePurchasesTable extends Component implements HasForms, HasTable, Ha
                 PurchaseItem::query()
                     ->where('medicine_id', $this->medicine->id)
                     ->with(['purchase.branch', 'purchase.supplier', 'inventoryBatch'])
-                    ->when($this->branchId, fn ($query) => $query->whereHas('purchase', fn ($purchase) => $purchase->forBranch($this->branchId)))
+                    ->when(($branchId = $this->scopedBranchId()) !== null, fn ($query) => $query->whereHas('purchase', fn ($purchase) => $purchase->forBranch($branchId)))
             )
             ->defaultSort('created_at', 'desc')
             ->columns([
@@ -39,7 +42,7 @@ class MedicinePurchasesTable extends Component implements HasForms, HasTable, Ha
                     ->label(__('messages.purchase'))
                     ->fontFamily('mono')
                     ->size('TextColumn::SIZE_XS')
-                    ->state(fn (PurchaseItem $record) => trim(($record->purchase?->ref_code_prefix ?? '') . ($record->purchase?->ref_code_count ?? '')) ?: '-'),
+                    ->state(fn (PurchaseItem $record) => trim(($record->purchase?->ref_code_prefix ?? '').($record->purchase?->ref_code_count ?? '')) ?: '-'),
                 TextColumn::make('purchase.purchase_date')
                     ->label(__('messages.date'))
                     ->date('d M, Y')

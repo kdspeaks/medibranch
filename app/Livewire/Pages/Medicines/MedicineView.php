@@ -30,6 +30,16 @@ class MedicineView extends Component implements HasActions, HasForms
     {
         $this->medicine = $medicine->load(['manufacturer', 'tax']);
         $this->scopedBranchId = $this->isSuperAdmin() ? null : activeBranch()?->id;
+        $this->updatedScopedBranchId();
+    }
+
+    public function updatedScopedBranchId(): void
+    {
+        $requested = filled($this->scopedBranchId) ? (int) $this->scopedBranchId : null;
+
+        $user = auth()->user();
+
+        $this->scopedBranchId = $user ? $user->resolveBranchScope($requested) : 0;
     }
 
     public function adjustStockAction(): Action
@@ -74,7 +84,8 @@ class MedicineView extends Component implements HasActions, HasForms
                             quantity: $data['quantity'],
                             reason: $data['reason'],
                             preferredBatchId: $data['preferred_batch_id'] ?? null,
-                            source: null
+                            source: null,
+                            includeExpired: true,
                         );
                     }
 
@@ -102,8 +113,6 @@ class MedicineView extends Component implements HasActions, HasForms
             'alerts' => $this->alerts($summary),
         ]);
     }
-
-
 
     private function isSuperAdmin(): bool
     {

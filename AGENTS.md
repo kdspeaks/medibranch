@@ -4,7 +4,8 @@
 - Laravel 11 application for a homeopathy medicine shop.
 - Implemented domains: medicines, manufacturers, suppliers, medicine forms/units, taxes, branches, purchases, inventory, customers, sales/POS, roles/permissions, users, and site settings.
 - UI stack: Livewire 3 page classes, Filament 4 tables/forms/actions, Blade layouts/components, Tailwind v4/Vite.
-- **No PowerGrid** — all data tables are built with Filament `Table` + `InteractsWithTable` directly in Livewire page classes (PowerGrid is listed in composer but not actively used).
+- **No PowerGrid for new tables** — data tables are built with Filament `Table` + `InteractsWithTable` in Livewire page classes. Two unrouted PowerGrid leftovers remain (`App\Livewire\Pages\Users\UserTable`, `App\Livewire\PermissionTable`); do not extend them.
+- Page components are class-based Livewire. Volt is only used for Breeze auth/profile views and `livewire/components/ui/nav` + `navigation`.
 
 ## Package Versions (Key)
 - `filament/tables` ~4.0 (NOT Filament Panel — just the standalone table/form/actions packages)
@@ -22,9 +23,9 @@ app/
   DTOs/              # Data Transfer Objects (PurchaseData, PurchaseItemData, MedicineData)
   Exceptions/        # Exception handlers
   Forms/
-    Schemas/         # Filament form schema classes (MedicineFormSchema, PurchaseFormSchema)
+    Schemas/         # Filament form schemas (MedicineFormSchema, PurchaseFormSchema, StockAdjustmentFormSchema)
   Http/
-    Controllers/     # Only SaleController (receipt printing) — most logic is in Livewire
+    Controllers/     # SaleController (receipt printing) + Breeze Auth\VerifyEmailController — most logic is in Livewire
     Middleware/
     Kernel.php
   Imports/           # MedicinesImport (Maatwebsite Excel)
@@ -38,8 +39,8 @@ app/
       Customers/     # CustomerList, CustomerView
       Manufacturers/ # (within Medicines pages)
       Medicines/
-        Components/  # Medicine sub-components
-        Concerns/    # HasMedicineForm
+        Components/  # MedicineView child tables (stocks, batches, movements, purchases)
+        Concerns/    # HasMedicineForm, ScopesToUserBranch
         ManufacturerList, MedicineCreate, MedicineEdit, MedicineFormList,
         MedicineList, MedicineSearch, MedicineView, TaxList
       Purchase/
@@ -55,11 +56,12 @@ app/
       Dashboard.php
     Forms/           # (currently empty schemas subdir — use app/Forms/Schemas instead)
   Models/            # All Eloquent models
+    Concerns/        # BelongsToBranch (scopeForUserBranches)
   Policies/          # InventoryPolicy, MedicinePolicy, PurchasePolicy
   PowerGridThemes/   # Kept for compat but not actively used
-  Services/          # Business logic services
+  Services/          # Business logic services (+ ImageOptimizerService for logo uploads)
   Tables/
-    Schemas/         # PowerGrid-style table schema classes (MedicineTableSchema, PurchaseTableSchema)
+    Schemas/         # Filament table definitions: MedicineTableSchema (MedicineList), PurchaseTableSchema (PurchaseList)
   View/              # View composers/components
   helpers.php        # Global helpers: activeBranch(), setting(), currency()
 
@@ -123,22 +125,23 @@ database/
 | `Sale` | invoice, `invoice_number` format: `INV-{BRANCH_CODE}-{ID}`, `payment_method`, `payment_status`, `round_off` |
 | `SaleItem` | sale line: `medicine_id`, `inventory_batch_id`, `unit_price`, `tax_amount`, `sub_total`, `total_amount` |
 | `Setting` | key-value site settings (cached via `setting()` helper) |
-| `PosDraft` | POS draft save (migration exists, model stub is empty — not yet implemented) |
+| `PosDraft` | held POS invoice: `branch_id`, `user_id`, `customer_id`, `reference_name`, `cart_data` (array cast), `total_amount`; relations `branch`, `user`, `customer` |
 
 ## Sales / POS Domain
 - **POS Terminal** (`App\Livewire\Pages\Sales\PosTerminal`) is the main checkout UI.
-  - Cart state is managed entirely server-side in the Livewire component.
-  - Barcode/SKU exact match triggers `exact-match-found` browser event.
+  - The cart lives **client-side in Alpine** (`pos-terminal.blade.php`) and is sent as a payload to `processCheckout()` / `holdInvoice()`. Treat every payload field as untrusted.
+  - `selectedBranchId` is client-writable; always read it through `authorizedBranchId()`, which re-checks the user's active branches on every request.
+  - Barcode/SKU exact match (active medicines only) triggers `exact-match-found` browser event.
   - Checkout delegates to `SaleService::checkout()`.
   - Invoice number format: `INV-{BRANCH_CODE}-{SALE_ID}`.
-- **SaleService::checkout()** wraps the entire checkout in a DB transaction:
-  1. Creates the `Sale` with a temporary invoice number.
+- **SaleService::checkout()** validates the cart (integer quantity ≥ 1, discount between 0 and the bill total, active medicines), then in one DB transaction:
+  1. Creates the `Sale` with a temporary `TMP-{uuid}` invoice number, then sets the final number.
   2. Calls `InventoryService::stockOut()` per cart item.
-  3. Creates `SaleItem` rows.
-  4. Re-links `InventoryLog` entries from `Sale` → `SaleItem` source for precision.
-  5. Updates totals and final invoice number.
-- **PosDraft**: migration and model stub exist but the model class is empty — do not assume it has any relationships or behaviour until implemented.
-- **SaleController** only handles receipt printing (`GET /sales/{sale}/receipt` → `sales.receipt` view).
+  3. Prices each line from the **first batch actually deducted** (fallback `medicine.mrp`). Client `unit_price` is ignored, and `sale_items.inventory_batch_id` is the deducted batch, not the client's choice.
+  4. Re-links that item's `InventoryLog` entries from `Sale` → `SaleItem`.
+  5. Updates totals and round-off. Any failure throws `RuntimeException` and rolls back.
+- **PosDraft**: implemented. Drafts are branch-scoped and deleted when loaded back into the POS.
+- **SaleController** only handles receipt printing (`GET /sales/{sale}/receipt` → `sales.receipt` view). It and `SaleView` return 403 for sales outside the user's branches.
 
 ## Customer Domain
 - `CustomerList` — Filament table with create/edit/delete actions inline.
@@ -149,6 +152,10 @@ database/
 - Draft purchase → no stock change.
 - `received` purchase → creates/updates `inventories`, `inventory_batches`, `inventory_logs` (type `in`), and links `purchase_items.inventory_batch_id`.
 - Stock-out: FIFO by earliest `expiry_date`, then oldest `created_at`. If `preferredBatchId` is supplied it is prioritized.
+  - Only `status = active`, non-expired batches are sold or counted as available. Pass `includeExpired: true` only for manual write-offs (MedicineView stock adjustment).
+  - Throws `RuntimeException` when the medicine has no inventory row in the branch, stock is insufficient, or quantity < 1.
+- Stock-in merges into an existing batch only when `batch_number`, `mrp`, `unit_purchase_price`, `mfg_date` and `expiry_date` all match and the batch is `active`; otherwise it creates a new batch. A merge never overwrites dates or status.
+- `purchases.total_amount` is the sum of line totals including tax (`PricingService::lineWithTax`).
 - Received purchases are protected from unsafe edits.
 
 ## Branch & Auth Rules
@@ -157,6 +164,9 @@ database/
 - `setting($key, $default)` helper: cached key-value store via `Setting` model.
 - Non-super-admin users only see data scoped to their active assigned branches.
 - Always make new purchase/inventory/sale queries branch-aware.
+- `User` helpers: `isSuperAdmin()`, `activeBranchIds()`, `canAccessBranch($id)` (pivot only, used by policies), `canAccessActiveBranch($id)`, and `resolveBranchScope($requestedId)`. The last returns null (all branches) only for super admins, otherwise a permitted branch id or `0` (matches nothing).
+- Never trust a client-writable branch id (public Livewire property, child-component prop). Resolve it server-side with `resolveBranchScope()` / `canAccessActiveBranch()`, as `PosTerminal`, `MedicineView` and the `ScopesToUserBranch` tables do.
+- User management: nobody can change their own roles, and only Super Admins can assign the `Super Admin` role (`ChangeRole` modal + `UserList` form).
 
 ## Permission Rules
 - Permission slugs are **hyphenated only**: `manage-medicines`, `manage-purchases`, `manage-sales`, `manage-pos`, `manage-customers`, `manage-suppliers`, `manage-manufacturers`, `manage-branches`, `manage-users`, `manage-roles-permission`, `manage-settings`.
@@ -216,13 +226,15 @@ database/
 - Purchase item dates: `mfg_date`, `expiry_date` (not `manufacture_date` or `manufactured_at`).
 
 ## Existing Factories
-- `BranchFactory`, `MedicineFactory`, `UserFactory` exist.
-- **No factory** for: Customer, Sale, Purchase, Inventory, Tax — create manually in tests or add factories as needed.
+- `BranchFactory`, `CustomerFactory`, `InventoryFactory`, `MedicineFactory` (active by default; `->inactive()` state), `PurchaseFactory`, `SaleFactory`, `SupplierFactory`, `TaxFactory`, `UserFactory`.
+- `MedicineFactory` picks a random existing `tax_id`. Pass `'tax_id' => null` in tests that assert money totals.
 
 ## Testing Expectations
 - Test framework: **PHPUnit** (not Pest). Use `php artisan make:test --phpunit {name}`.
-- Existing feature tests: `FoundationCleanupTest`, `SaleCheckoutTest`, `MedicineViewTest`, `ProfileTest`, `Auth/*`.
-- Coverage exists for: purchase receiving, batch/log linking, FIFO deduction, branch restriction, medicine view, sale checkout.
+- Tests run against **MySQL** database `medibranch_testing` (see `phpunit.xml`), not SQLite.
+- Filament tables load lazily in tests; call `->loadTable()` before `assertCanSeeTableRecords()`.
+- Feature tests: `BranchAccessTest`, `CatalogGuardsTest`, `CustomerViewTest`, `FoundationCleanupTest`, `InventoryStockFlowTest`, `ManufacturerLogoTest`, `MedicineListTest`, `MedicineViewTest`, `PosCustomerCreationTest`, `PosDraftTest`, `ProfileTest`, `SaleCheckoutTest`, `SaleListBranchScopeTest`, `UserRoleManagementTest`, `Auth/*`.
+- Coverage exists for: purchase receiving and totals, batch/log linking, FIFO deduction (expired/quarantined skipped), batch merging, checkout validation and server-side pricing, POS/sale/receipt/medicine-view branch restriction, role escalation guards, POS drafts, tax delete guard.
 - For any change touching purchases, inventory, sales/POS, medicine view, permissions, or branch access: add or update a focused feature test.
 - Run only the minimal set: `php artisan test tests/Feature/SomethingTest.php` or `--filter=testName`.
 
@@ -234,12 +246,9 @@ database/
 - For multi-branch expansion, extend the `branch_user` pivot + scoped-query pattern; avoid adding global branch state.
 
 ## Known Legacy / Cleanup Areas
-- `resources/views/components/ui/sidebar.blade bak.php` — old backup, do not edit.
-- `routes/web.php` — contains a large commented-out legacy route block (lines ~29–102); do not uncomment or duplicate.
-- `app/PowerGridThemes/` — exists but PowerGrid is not actively used in new code.
-- `app/Tables/Schemas/` — `MedicineTableSchema`, `PurchaseTableSchema` exist but are not the primary table pattern (Filament tables are used instead).
-- `app/Models/PosDraft.php` — empty stub; migration `create_pos_drafts_table` exists. Implement before using.
-- `scratch.php` and `rewrite_pos.py` in project root — scratch/utility files, not part of the app.
+- `app/PowerGridThemes/`, `App\Livewire\Pages\Users\UserTable`, `App\Livewire\PermissionTable` — PowerGrid leftovers, not routed. The `ChangeRole` modal is still embedded in `user-list.blade.php`.
+- `app/Tables/Schemas/` — static Filament table builders used by `MedicineList` and `PurchaseList`. Other pages define `table()` inline.
+- Open review findings (medium/low) still to fix: unlocked purchase receive, `ref_code_count` stored as VARCHAR, `SiteSettings::save()` skipping form validation, SVG logo uploads, receipt route requiring `manage-sales` while POS users have `manage-pos`, unscoped `CustomerView` sales, hard deletes on Supplier/Purchase despite `deleted_at` columns, hardcoded English strings in the POS view.
 
 ## Practical Editing Guidance
 - Primary edit paths: `app/`, `resources/views/livewire/`, `resources/views/components/ui/`, `resources/lang/`, `routes/`, `database/`, `tests/`.

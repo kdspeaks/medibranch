@@ -255,4 +255,11 @@ return [
     'logo' => 'Logo',
     'last_sale' => 'Last Sale',
     'never_sold' => 'Never',
+    'cannot_assign_super_admin' => 'Only a Super Admin can assign the Super Admin role.',
+    'tax_in_use' => 'This tax is used by :count medicine(s). Reassign them before deleting it.',
+    'invalid_branch' => 'You do not have access to the selected branch.',
+    'invalid_cart_quantity' => 'Each cart item must have a quantity of at least 1.',
+    'invalid_discount' => 'Discount must be between 0 and the bill total.',
+    'medicine_inactive' => ':name is inactive and cannot be sold.',
+    'medicine_out_of_stock' => ':name is not stocked in this branch.',
 ];

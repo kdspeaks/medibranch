@@ -2,21 +2,29 @@
 
 namespace App\Services;
 
-use App\Models\Sale;
-use App\Models\SaleItem;
-use App\Models\Medicine;
 use App\Models\Branch;
+use App\Models\InventoryLog;
+use App\Models\Medicine;
+use App\Models\Sale;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class SaleService
 {
     public function __construct(
         protected PricingService $pricingService,
         protected InventoryService $inventoryService
-    ) {
-    }
+    ) {}
 
+    /**
+     * Prices are always taken from the batch actually deducted (falling back to the
+     * medicine MRP); any client-supplied `unit_price` is ignored.
+     *
+     * @param  array<int, array{medicine_id: int|string, quantity: int|string, inventory_batch_id?: int|string|null}>  $cartItems
+     *
+     * @throws RuntimeException when the cart, discount or stock is invalid
+     */
     public function checkout(
         int $branchId,
         int $userId,
@@ -29,6 +37,12 @@ class SaleService
         bool $applyRoundOff = false,
         ?string $notes = null
     ): Sale {
+        $cartItems = $this->normalizeCart($cartItems);
+
+        if ($discount < 0) {
+            throw new RuntimeException(__('messages.invalid_discount'));
+        }
+
         return DB::transaction(function () use (
             $branchId,
             $userId,
@@ -42,26 +56,22 @@ class SaleService
             $notes
         ) {
             $branch = Branch::findOrFail($branchId);
-            
-            // Calculate totals
+            $branchCode = strtoupper(Str::slug($branch->code ?? $branch->name));
+
             $subTotal = 0;
             $taxAmount = 0;
-            
-            // Generate temporary invoice number to insert Sale first
-            // Format: INV-{BRANCH_CODE}-{ID}
-            $tempInvoiceNumber = 'INV-' . strtoupper(Str::slug($branch->code ?? $branch->name)) . '-' . time() . '-' . rand(100, 999);
 
             $sale = Sale::create([
                 'branch_id' => $branchId,
                 'user_id' => $userId,
                 'customer_id' => $customerId,
-                'invoice_number' => $tempInvoiceNumber,
+                'invoice_number' => 'TMP-'.Str::uuid(),
                 'sale_date' => now(),
-                'sub_total' => 0, // Will update below
+                'sub_total' => 0,
                 'discount' => $discount,
-                'tax_amount' => 0, // Will update below
+                'tax_amount' => 0,
                 'round_off' => 0,
-                'total_amount' => 0, // Will update below
+                'total_amount' => 0,
                 'payment_method' => $paymentMethod,
                 'payment_reference' => $paymentReference,
                 'payment_status' => $paymentStatus,
@@ -69,76 +79,80 @@ class SaleService
                 'notes' => $notes,
             ]);
 
-            // Update with real ID
-            $invoiceNumber = 'INV-' . strtoupper(Str::slug($branch->code ?? $branch->name)) . '-' . $sale->id;
+            $invoiceNumber = 'INV-'.$branchCode.'-'.$sale->id;
             $sale->update(['invoice_number' => $invoiceNumber]);
 
             foreach ($cartItems as $item) {
                 $medicine = Medicine::findOrFail($item['medicine_id']);
-                
-                // Ensure branch has enough stock (lockForUpdate is handled by inventoryService)
-                // Deduct stock using FIFO or preferred batch
+
+                if (! $medicine->is_active) {
+                    throw new RuntimeException(__('messages.medicine_inactive', ['name' => $medicine->name]));
+                }
+
+                $reason = "Sale #{$invoiceNumber}";
+
                 $inventory = $this->inventoryService->stockOut(
                     branchId: $branchId,
                     medicineId: $medicine->id,
                     quantity: $item['quantity'],
-                    reason: "Sale #{$invoiceNumber}",
-                    preferredBatchId: $item['inventory_batch_id'] ?? null,
-                    source: clone $sale // Will link item later
+                    reason: $reason,
+                    preferredBatchId: $item['inventory_batch_id'],
+                    source: $sale,
                 );
 
-                // Pricing calculation (Assuming cart already provided unit_price or we use medicine mrp)
-                $unitPrice = $item['unit_price'] ?? $medicine->mrp;
+                $deductionLogs = InventoryLog::query()
+                    ->with('batch')
+                    ->where('source_type', $sale->getMorphClass())
+                    ->where('source_id', $sale->id)
+                    ->where('reason', $reason)
+                    ->where('type', 'out')
+                    ->whereIn('inventory_batch_id', $inventory->batches()->select('id'))
+                    ->orderBy('id')
+                    ->get();
+
+                $primaryBatch = $deductionLogs->first()?->batch;
+                $unitPrice = (float) ($primaryBatch?->mrp ?: $medicine->mrp);
+
                 $pricing = $this->pricingService->lineWithTax(
-                    $item['quantity'], 
-                    $unitPrice, 
-                    $branch->taxable ? $medicine->tax_id : null, 
+                    $item['quantity'],
+                    $unitPrice,
+                    $branch->taxable ? $medicine->tax_id : null,
                     $branch->taxable ? (bool) $medicine->is_tax_inclusive : false
                 );
 
-                $lineSubTotal = $pricing['line_sub_total'] ?? ($item['quantity'] * $unitPrice);
-                $lineTaxAmount = $pricing['tax_amount'];
-                $lineTotalAmount = $pricing['line_total_amount'];
-
                 $saleItem = $sale->items()->create([
                     'medicine_id' => $medicine->id,
-                    // If stockOut affected multiple batches, we ideally link the primary one, 
-                    // but for simplicity in sale_items we can store the user's preferred batch 
-                    // or the latest batch deducted. In InventoryService, the logs handle precise batches.
-                    'inventory_batch_id' => $item['inventory_batch_id'] ?? null,
+                    'inventory_batch_id' => $primaryBatch?->id,
                     'quantity' => $item['quantity'],
                     'unit_price' => $unitPrice,
-                    'margin' => 0, // Can be computed if needed
-                    'tax_amount' => $lineTaxAmount,
-                    'sub_total' => $lineSubTotal,
-                    'total_amount' => $lineTotalAmount,
+                    'margin' => 0,
+                    'tax_amount' => $pricing['tax_amount'],
+                    'sub_total' => $pricing['line_sub_total'],
+                    'total_amount' => $pricing['line_total_amount'],
                 ]);
 
-                // Update logs source to be the specific sale item
-                // The stockOut creates logs with $sale, we should update those specific logs to point to $saleItem
-                // This ensures precise tracking.
-                $medicineBatches = $inventory->batches()->get()->pluck('id');
-                \App\Models\InventoryLog::where('source_type', Sale::class)
-                    ->where('source_id', $sale->id)
-                    ->where('reason', "Sale #{$invoiceNumber}")
-                    ->whereIn('inventory_batch_id', $medicineBatches)
-                    ->update([
-                        'source_type' => SaleItem::class,
-                        'source_id' => $saleItem->id,
-                    ]);
+                InventoryLog::whereKey($deductionLogs->modelKeys())->update([
+                    'source_type' => $saleItem->getMorphClass(),
+                    'source_id' => $saleItem->id,
+                ]);
 
-                $subTotal += $lineSubTotal;
-                $taxAmount += $lineTaxAmount;
+                $subTotal += $pricing['line_sub_total'];
+                $taxAmount += $pricing['tax_amount'];
             }
 
-            $rawTotal = ($subTotal + $taxAmount) - $discount;
+            $grossTotal = $subTotal + $taxAmount;
+
+            if ($discount > $grossTotal) {
+                throw new RuntimeException(__('messages.invalid_discount'));
+            }
+
+            $rawTotal = $grossTotal - $discount;
             $roundOff = 0;
+            $totalAmount = $rawTotal;
+
             if ($applyRoundOff) {
-                $roundedTotal = round($rawTotal);
-                $roundOff = $roundedTotal - $rawTotal;
-                $totalAmount = $roundedTotal;
-            } else {
-                $totalAmount = $rawTotal;
+                $totalAmount = round($rawTotal);
+                $roundOff = $totalAmount - $rawTotal;
             }
 
             $sale->update([
@@ -150,5 +164,36 @@ class SaleService
 
             return $sale->fresh(['items.medicine', 'customer']);
         });
+    }
+
+    /**
+     * @param  array<int, mixed>  $cartItems
+     * @return array<int, array{medicine_id: int, quantity: int, inventory_batch_id: ?int}>
+     */
+    private function normalizeCart(array $cartItems): array
+    {
+        if ($cartItems === []) {
+            throw new RuntimeException('Cart is empty.');
+        }
+
+        return array_map(function (mixed $item): array {
+            if (! is_array($item)) {
+                throw new RuntimeException(__('messages.invalid_cart_quantity'));
+            }
+
+            $medicineId = filter_var($item['medicine_id'] ?? null, FILTER_VALIDATE_INT);
+            $quantity = filter_var($item['quantity'] ?? null, FILTER_VALIDATE_INT);
+            $batchId = filter_var($item['inventory_batch_id'] ?? null, FILTER_VALIDATE_INT);
+
+            if ($medicineId === false || $quantity === false || $quantity < 1) {
+                throw new RuntimeException(__('messages.invalid_cart_quantity'));
+            }
+
+            return [
+                'medicine_id' => $medicineId,
+                'quantity' => $quantity,
+                'inventory_batch_id' => $batchId === false ? null : $batchId,
+            ];
+        }, array_values($cartItems));
     }
 }

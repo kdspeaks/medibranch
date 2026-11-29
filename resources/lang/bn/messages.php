@@ -245,6 +245,13 @@ return [
     'mfg_date' => 'Mfg Date',
     'expiry_date' => 'Expiry Date',
     'edit_transaction' => 'লেনদেন সম্পাদনা করুন',
+    'cannot_assign_super_admin' => 'শুধুমাত্র সুপার অ্যাডমিন সুপার অ্যাডমিন রোল দিতে পারেন।',
+    'tax_in_use' => 'এই ট্যাক্সটি :count টি ওষুধে ব্যবহৃত হচ্ছে। মুছে ফেলার আগে সেগুলি পরিবর্তন করুন।',
+    'invalid_branch' => 'নির্বাচিত শাখায় আপনার প্রবেশাধিকার নেই।',
+    'invalid_cart_quantity' => 'কার্টের প্রতিটি আইটেমের পরিমাণ অন্তত ১ হতে হবে।',
+    'invalid_discount' => 'ছাড় ০ থেকে বিলের মোট পরিমাণের মধ্যে হতে হবে।',
+    'medicine_inactive' => ':name নিষ্ক্রিয় এবং বিক্রি করা যাবে না।',
+    'medicine_out_of_stock' => ':name এই শাখায় স্টকে নেই।',
 
     // Common
     'view' => 'দেখুন',

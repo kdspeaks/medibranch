@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Pages\Medicines\Components;
 
+use App\Livewire\Pages\Medicines\Concerns\ScopesToUserBranch;
 use App\Models\InventoryLog;
 use App\Models\Medicine;
 use App\Models\PurchaseItem;
@@ -24,6 +25,7 @@ class MedicineMovementsTable extends Component implements HasActions, HasForms, 
     use InteractsWithActions;
     use InteractsWithForms;
     use InteractsWithTable;
+    use ScopesToUserBranch;
 
     public Medicine $medicine;
 
@@ -37,7 +39,7 @@ class MedicineMovementsTable extends Component implements HasActions, HasForms, 
                 InventoryLog::query()
                     ->whereHas('batch.inventory', function ($query) {
                         $query->where('medicine_id', $this->medicine->id)
-                            ->when($this->branchId, fn ($inventory) => $inventory->forBranch($this->branchId));
+                            ->when(($branchId = $this->scopedBranchId()) !== null, fn ($inventory) => $inventory->forBranch($branchId));
                     })
                     ->with(['batch.inventory.branch', 'source'])
             )

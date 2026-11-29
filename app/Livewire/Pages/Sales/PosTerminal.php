@@ -89,7 +89,25 @@ class PosTerminal extends Component implements HasActions, HasForms
 
     public function updatedSelectedBranchId()
     {
+        if (! $this->authorizedBranchId()) {
+            $this->selectedBranchId = null;
+            $this->mount();
+
+            Notification::make()->title(__('messages.invalid_branch'))->danger()->send();
+        }
+
         $this->dispatch('branch-changed');
+    }
+
+    /**
+     * The selected branch, re-validated on every request because `selectedBranchId`
+     * is client-writable. Returns null when the user may not use it.
+     */
+    private function authorizedBranchId(): ?int
+    {
+        $branchId = filled($this->selectedBranchId) ? (int) $this->selectedBranchId : null;
+
+        return auth()->user()?->canAccessActiveBranch($branchId) ? $branchId : null;
     }
 
     #[\Livewire\Attributes\On('notify')]
@@ -104,11 +122,10 @@ class PosTerminal extends Component implements HasActions, HasForms
     public function updatedSearch()
     {
         if (strlen($this->search) > 1) {
-            $branchId = $this->selectedBranchId;
+            $branchId = $this->authorizedBranchId();
 
-            // Check exact barcode match first
-            $exactMatch = Medicine::where('barcode', $this->search)
-                ->orWhere('sku', $this->search)
+            $exactMatch = Medicine::where('is_active', true)
+                ->where(fn ($query) => $query->where('barcode', $this->search)->orWhere('sku', $this->search))
                 ->first();
 
             if ($exactMatch) {
@@ -160,13 +177,13 @@ class PosTerminal extends Component implements HasActions, HasForms
             $this->searchBrands = \App\Models\Manufacturer::whereIn('id', $manufacturerIds)->pluck('name', 'id')->toArray();
 
             $this->medicines = (clone $baseQuery)
-                ->when($this->filterBrandId, function($q) {
+                ->when($this->filterBrandId, function ($q) {
                     $q->where('manufacturer_id', $this->filterBrandId);
                 })
                 ->when($branchId, function ($query) use ($branchId) {
                     $query->with(['inventories' => function ($q) use ($branchId) {
                         $q->where('branch_id', $branchId)->with(['batches' => function ($query) {
-                            $query->where('available_quantity', '>', 0)
+                            $query->available()->notExpired()->where('status', 'active')
                                 ->orderBy('expiry_date', 'asc')
                                 ->orderBy('created_at', 'asc');
                         }]);
@@ -227,11 +244,11 @@ class PosTerminal extends Component implements HasActions, HasForms
 
     public function getMedicineDetails($medicineId)
     {
-        $branchId = $this->selectedBranchId;
+        $branchId = $this->authorizedBranchId();
 
         return Medicine::with(['inventories' => function ($q) use ($branchId) {
             $q->where('branch_id', $branchId)->with(['batches' => function ($query) {
-                $query->where('available_quantity', '>', 0)
+                $query->available()->notExpired()->where('status', 'active')
                     ->orderBy('expiry_date', 'asc')
                     ->orderBy('created_at', 'asc');
             }]);
@@ -253,9 +270,9 @@ class PosTerminal extends Component implements HasActions, HasForms
             return;
         }
 
-        $branchId = $this->selectedBranchId;
+        $branchId = $this->authorizedBranchId();
         if (! $branchId) {
-            $this->addError('cart', 'No active branch selected.');
+            $this->addError('cart', __('messages.invalid_branch'));
 
             return;
         }
@@ -300,7 +317,7 @@ class PosTerminal extends Component implements HasActions, HasForms
             $discount = (float) ($checkoutData['discount'] ?? 0);
             $applyRoundOff = $checkoutData['applyRoundOff'] ?? true;
 
-            $branch = \App\Models\Branch::find($this->selectedBranchId);
+            $branch = \App\Models\Branch::find($this->authorizedBranchId());
             $isTaxable = $branch ? $branch->taxable : false;
 
             $subTotal = 0.0;
@@ -332,7 +349,7 @@ class PosTerminal extends Component implements HasActions, HasForms
                 'round_off' => $roundOffAmount,
                 'total_amount' => $total,
             ]);
-            $sale->setRelation('branch', \App\Models\Branch::find($this->selectedBranchId));
+            $sale->setRelation('branch', \App\Models\Branch::find($this->authorizedBranchId()));
             $sale->setRelation('user', auth()->user());
             $sale->setRelation('customer', $this->customerId ? \App\Models\Customer::find($this->customerId) : null);
 
@@ -370,7 +387,7 @@ class PosTerminal extends Component implements HasActions, HasForms
         $saleIdToPrint = $this->lastSaleId;
 
         if (! $saleIdToPrint) {
-            $branchId = $this->selectedBranchId;
+            $branchId = $this->authorizedBranchId();
             $latestSale = \App\Models\Sale::where('branch_id', $branchId)
                 ->where('user_id', auth()->id())
                 ->latest('id')
@@ -401,9 +418,9 @@ class PosTerminal extends Component implements HasActions, HasForms
             return;
         }
 
-        $branchId = $this->selectedBranchId;
+        $branchId = $this->authorizedBranchId();
         if (! $branchId) {
-            $this->addError('cart', 'No active branch selected.');
+            $this->addError('cart', __('messages.invalid_branch'));
 
             return;
         }
@@ -456,7 +473,7 @@ class PosTerminal extends Component implements HasActions, HasForms
 
     public function loadDraft($draftId)
     {
-        $draft = PosDraft::where('branch_id', $this->selectedBranchId)->find($draftId);
+        $draft = PosDraft::where('branch_id', $this->authorizedBranchId())->find($draftId);
         if (! $draft) {
             Notification::make()->title('Draft not found')->danger()->send();
 
@@ -478,7 +495,7 @@ class PosTerminal extends Component implements HasActions, HasForms
 
     public function deleteDraft($draftId)
     {
-        $draft = PosDraft::where('branch_id', $this->selectedBranchId)->find($draftId);
+        $draft = PosDraft::where('branch_id', $this->authorizedBranchId())->find($draftId);
         if ($draft) {
             $draft->delete();
             Notification::make()->title(__('messages.draft_deleted'))->success()->send();
@@ -492,7 +509,7 @@ class PosTerminal extends Component implements HasActions, HasForms
             ->icon('heroicon-o-document-text')
             ->modalHeading('Saved Drafts')
             ->modalContent(fn () => view('livewire.sales.drafts-modal', [
-                'drafts' => PosDraft::where('branch_id', $this->selectedBranchId)
+                'drafts' => PosDraft::where('branch_id', $this->authorizedBranchId())
                     ->with('customer')
                     ->latest()
                     ->get(),
@@ -566,7 +583,8 @@ class PosTerminal extends Component implements HasActions, HasForms
 
     public function render()
     {
-        $branch = \App\Models\Branch::find($this->selectedBranchId);
+        $branch = \App\Models\Branch::find($this->authorizedBranchId());
+
         return view('livewire.sales.pos-terminal', [
             'isTaxable' => $branch ? $branch->taxable : false,
         ]);

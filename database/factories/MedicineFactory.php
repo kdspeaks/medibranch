@@ -2,11 +2,11 @@
 
 namespace Database\Factories;
 
-use App\Models\Tax;
-use App\Models\Medicine;
-use Illuminate\Support\Str;
 use App\Models\Manufacturer;
+use App\Models\Medicine;
+use App\Models\Tax;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 class MedicineFactory extends Factory
 {
@@ -14,7 +14,7 @@ class MedicineFactory extends Factory
 
     public function definition(): array
     {
-        $name = $this->faker->unique()->word() . ' ' . $this->faker->randomElement(['Album', 'Tincture', 'Plus', 'Mix']);
+        $name = $this->faker->unique()->word().' '.$this->faker->randomElement(['Album', 'Tincture', 'Plus', 'Mix']);
         $form = \App\Models\MedicineForm::inRandomOrder()->first();
         $unit = $form ? $form->units()->inRandomOrder()->first() : null;
 
@@ -39,7 +39,12 @@ class MedicineFactory extends Factory
             },
 
             'description' => $this->faker->optional()->sentence(),
-            'is_active' => $this->faker->boolean(90), // 90% chance of being active
+            'is_active' => true,
         ];
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => ['is_active' => false]);
     }
 }
