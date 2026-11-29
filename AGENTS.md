@@ -4,7 +4,7 @@
 - Laravel 11 application for a homeopathy medicine shop.
 - Implemented domains: medicines, manufacturers, suppliers, medicine forms/units, taxes, branches, purchases, inventory, customers, sales/POS, roles/permissions, users, and site settings.
 - UI stack: Livewire 3 page classes, Filament 4 tables/forms/actions, Blade layouts/components, Tailwind v4/Vite.
-- **No PowerGrid for new tables** — data tables are built with Filament `Table` + `InteractsWithTable` in Livewire page classes. Two unrouted PowerGrid leftovers remain (`App\Livewire\Pages\Users\UserTable`, `App\Livewire\PermissionTable`); do not extend them.
+- **No PowerGrid** — it has been removed. All data tables are built with Filament `Table` + `InteractsWithTable` in Livewire page classes.
 - Page components are class-based Livewire. Volt is only used for Breeze auth/profile views and `livewire/components/ui/nav` + `navigation`.
 
 ## Package Versions (Key)
@@ -58,7 +58,6 @@ app/
   Models/            # All Eloquent models
     Concerns/        # BelongsToBranch (scopeForUserBranches)
   Policies/          # InventoryPolicy, MedicinePolicy, PurchasePolicy
-  PowerGridThemes/   # Kept for compat but not actively used
   Services/          # Business logic services (+ ImageOptimizerService for logo uploads)
   Tables/
     Schemas/         # Filament table definitions: MedicineTableSchema (MedicineList), PurchaseTableSchema (PurchaseList)
@@ -246,7 +245,7 @@ database/
 - For multi-branch expansion, extend the `branch_user` pivot + scoped-query pattern; avoid adding global branch state.
 
 ## Known Legacy / Cleanup Areas
-- `app/PowerGridThemes/`, `App\Livewire\Pages\Users\UserTable`, `App\Livewire\PermissionTable` — PowerGrid leftovers, not routed. The `ChangeRole` modal is still embedded in `user-list.blade.php`.
+- The `ChangeRole`, `CreatePermission` and `Delete` modals still dispatch `pg:eventRefresh-*` events from the PowerGrid era. Nothing listens to them anymore.
 - `app/Tables/Schemas/` — static Filament table builders used by `MedicineList` and `PurchaseList`. Other pages define `table()` inline.
 - Open review findings (medium/low) still to fix: unlocked purchase receive, `ref_code_count` stored as VARCHAR, `SiteSettings::save()` skipping form validation, SVG logo uploads, receipt route requiring `manage-sales` while POS users have `manage-pos`, unscoped `CustomerView` sales, hard deletes on Supplier/Purchase despite `deleted_at` columns, hardcoded English strings in the POS view.
 
@@ -255,7 +254,8 @@ database/
 - `composer test`, `composer lint` (Pint fix), `composer hooks` (once per clone: enables `.githooks/pre-commit`, which runs Pint on staged PHP files).
 - CI: `.github/workflows/ci.yml` runs on pushes to `master` and on pull requests (PHP 8.2, MySQL 8).
 - Work on short-lived branches, merge to `master` when CI is green, and keep commits small and focused.
-- `composer.lock` is out of sync with `composer.json` (pre-existing). Run `composer update --lock` deliberately, not as a side effect.
+- Stay on Laravel 11 until a planned upgrade. `composer.json` → `config.audit.ignore` lists five Laravel advisories that have no 11.x fix. Remove them after upgrading to Laravel 12, and run `composer audit` after every dependency change.
+- `public/build` is committed. Run `npm run build` and commit the result after changing `resources/js` or `resources/css`.
 
 ## Practical Editing Guidance
 - Primary edit paths: `app/`, `resources/views/livewire/`, `resources/views/components/ui/`, `resources/lang/`, `routes/`, `database/`, `tests/`.
