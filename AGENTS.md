@@ -250,6 +250,13 @@ database/
 - `app/Tables/Schemas/` — static Filament table builders used by `MedicineList` and `PurchaseList`. Other pages define `table()` inline.
 - Open review findings (medium/low) still to fix: unlocked purchase receive, `ref_code_count` stored as VARCHAR, `SiteSettings::save()` skipping form validation, SVG logo uploads, receipt route requiring `manage-sales` while POS users have `manage-pos`, unscoped `CustomerView` sales, hard deletes on Supplier/Purchase despite `deleted_at` columns, hardcoded English strings in the POS view.
 
+## Workflow & Tooling
+- `composer check` runs exactly what CI runs: `pint --test` + the full PHPUnit suite. Run it before pushing.
+- `composer test`, `composer lint` (Pint fix), `composer hooks` (once per clone: enables `.githooks/pre-commit`, which runs Pint on staged PHP files).
+- CI: `.github/workflows/ci.yml` runs on pushes to `master` and on pull requests (PHP 8.2, MySQL 8).
+- Work on short-lived branches, merge to `master` when CI is green, and keep commits small and focused.
+- `composer.lock` is out of sync with `composer.json` (pre-existing). Run `composer update --lock` deliberately, not as a side effect.
+
 ## Practical Editing Guidance
 - Primary edit paths: `app/`, `resources/views/livewire/`, `resources/views/components/ui/`, `resources/lang/`, `routes/`, `database/`, `tests/`.
 - Avoid: `vendor/`, `node_modules/`, files with `.bak.` in the name.
