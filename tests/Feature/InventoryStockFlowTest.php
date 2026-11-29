@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Medicine;
 use App\Models\Tax;
 use App\Services\InventoryService;
+use App\Services\PricingService;
 use App\Services\PurchaseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
@@ -131,6 +132,16 @@ class InventoryStockFlowTest extends TestCase
         ]));
 
         $this->assertEquals(575.00, (float) $purchase->total_amount);
+    }
+
+    public function test_inactive_tax_is_not_charged(): void
+    {
+        $tax = Tax::create(['name' => 'GST 12', 'rate' => 12, 'is_active' => false]);
+
+        $line = app(PricingService::class)->lineWithTax(1, 100, $tax->id);
+
+        $this->assertEquals(0.0, $line['tax_amount']);
+        $this->assertEquals(100.0, $line['line_total_amount']);
     }
 
     /**
