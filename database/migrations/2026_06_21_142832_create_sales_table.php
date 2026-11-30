@@ -18,17 +18,17 @@ return new class extends Migration
             $table->foreignId('customer_id')->nullable()->constrained()->nullOnDelete();
             $table->string('invoice_number')->unique();
             $table->dateTime('sale_date');
-            
+
             $table->decimal('sub_total', 10, 2)->default(0);
             $table->decimal('discount', 10, 2)->default(0);
             $table->decimal('tax_amount', 10, 2)->default(0);
             $table->decimal('total_amount', 10, 2)->default(0);
-            
+
             $table->string('payment_method')->nullable();
             $table->string('payment_reference')->nullable();
             $table->enum('payment_status', ['paid', 'partial', 'unpaid'])->default('paid');
             $table->enum('status', ['completed', 'cancelled'])->default('completed');
-            
+
             $table->text('notes')->nullable();
             $table->timestamps();
         });

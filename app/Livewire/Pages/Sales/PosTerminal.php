@@ -2,11 +2,16 @@
 
 namespace App\Livewire\Pages\Sales;
 
+use App\Models\Branch;
 use App\Models\Customer;
+use App\Models\Manufacturer;
 use App\Models\Medicine;
 use App\Models\PosDraft;
+use App\Models\Sale;
+use App\Models\SaleItem;
 use App\Services\PricingService;
 use App\Services\SaleService;
+use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -15,7 +20,9 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -66,7 +73,7 @@ class PosTerminal extends Component implements HasActions, HasForms
         $this->selectedBranchId = activeBranch()?->id;
 
         if (! $this->selectedBranchId && $this->isSuperAdmin()) {
-            $this->selectedBranchId = \App\Models\Branch::first()?->id;
+            $this->selectedBranchId = Branch::first()?->id;
         } elseif (! $this->selectedBranchId) {
             $this->selectedBranchId = auth()->user()?->branches()->where('is_active', true)->first()?->id;
         }
@@ -77,11 +84,11 @@ class PosTerminal extends Component implements HasActions, HasForms
         return auth()->user()?->hasRole('Super Admin') ?? false;
     }
 
-    #[\Livewire\Attributes\Computed]
+    #[Computed]
     public function availableBranches()
     {
         if ($this->isSuperAdmin()) {
-            return \App\Models\Branch::pluck('name', 'id');
+            return Branch::pluck('name', 'id');
         }
 
         return auth()->user()?->branches()->where('is_active', true)->pluck('branches.name', 'branches.id') ?? collect();
@@ -89,10 +96,28 @@ class PosTerminal extends Component implements HasActions, HasForms
 
     public function updatedSelectedBranchId()
     {
+        if (! $this->authorizedBranchId()) {
+            $this->selectedBranchId = null;
+            $this->mount();
+
+            Notification::make()->title(__('messages.invalid_branch'))->danger()->send();
+        }
+
         $this->dispatch('branch-changed');
     }
 
-    #[\Livewire\Attributes\On('notify')]
+    /**
+     * The selected branch, re-validated on every request because `selectedBranchId`
+     * is client-writable. Returns null when the user may not use it.
+     */
+    private function authorizedBranchId(): ?int
+    {
+        $branchId = filled($this->selectedBranchId) ? (int) $this->selectedBranchId : null;
+
+        return auth()->user()?->canAccessActiveBranch($branchId) ? $branchId : null;
+    }
+
+    #[On('notify')]
     public function notify($title = 'Notification', $type = 'info')
     {
         Notification::make()
@@ -104,11 +129,10 @@ class PosTerminal extends Component implements HasActions, HasForms
     public function updatedSearch()
     {
         if (strlen($this->search) > 1) {
-            $branchId = $this->selectedBranchId;
+            $branchId = $this->authorizedBranchId();
 
-            // Check exact barcode match first
-            $exactMatch = Medicine::where('barcode', $this->search)
-                ->orWhere('sku', $this->search)
+            $exactMatch = Medicine::where('is_active', true)
+                ->where(fn ($query) => $query->where('barcode', $this->search)->orWhere('sku', $this->search))
                 ->first();
 
             if ($exactMatch) {
@@ -118,7 +142,7 @@ class PosTerminal extends Component implements HasActions, HasForms
                     return [
                         'id' => $b->id,
                         'batch_number' => $b->batch_number,
-                        'expiry' => $b->expiry_date ? \Carbon\Carbon::parse($b->expiry_date)->format('m/y') : '--/--',
+                        'expiry' => $b->expiry_date ? Carbon::parse($b->expiry_date)->format('m/y') : '--/--',
                         'available_quantity' => $b->available_quantity,
                         'mrp' => (float) $b->mrp,
                     ];
@@ -135,9 +159,9 @@ class PosTerminal extends Component implements HasActions, HasForms
                     'price' => $price,
                     'batch_id' => $firstBatch?->id,
                     'batch_number' => $firstBatch?->batch_number ?? '--',
-                    'expiry' => $firstBatch?->expiry_date ? \Carbon\Carbon::parse($firstBatch->expiry_date)->format('m/y') : '--/--',
-                    'tax_rate' => (float) ($details->tax?->rate ?? 0),
-                    'tax_name' => $details->tax?->name ?? '0%',
+                    'expiry' => $firstBatch?->expiry_date ? Carbon::parse($firstBatch->expiry_date)->format('m/y') : '--/--',
+                    'tax_rate' => $details->tax?->is_active ? (float) $details->tax->rate : 0.0,
+                    'tax_name' => $details->tax?->is_active ? $details->tax->name : '0%',
                     'is_tax_inclusive' => (bool) $details->is_tax_inclusive,
                     'available' => $details->inventories->first()?->batches->sum('available_quantity') ?? 0,
                     'batches' => $allBatches,
@@ -157,16 +181,16 @@ class PosTerminal extends Component implements HasActions, HasForms
                 });
 
             $manufacturerIds = (clone $baseQuery)->whereNotNull('manufacturer_id')->select('manufacturer_id')->distinct()->pluck('manufacturer_id');
-            $this->searchBrands = \App\Models\Manufacturer::whereIn('id', $manufacturerIds)->pluck('name', 'id')->toArray();
+            $this->searchBrands = Manufacturer::whereIn('id', $manufacturerIds)->pluck('name', 'id')->toArray();
 
             $this->medicines = (clone $baseQuery)
-                ->when($this->filterBrandId, function($q) {
+                ->when($this->filterBrandId, function ($q) {
                     $q->where('manufacturer_id', $this->filterBrandId);
                 })
                 ->when($branchId, function ($query) use ($branchId) {
                     $query->with(['inventories' => function ($q) use ($branchId) {
                         $q->where('branch_id', $branchId)->with(['batches' => function ($query) {
-                            $query->where('available_quantity', '>', 0)
+                            $query->available()->notExpired()->where('status', 'active')
                                 ->orderBy('expiry_date', 'asc')
                                 ->orderBy('created_at', 'asc');
                         }]);
@@ -195,7 +219,7 @@ class PosTerminal extends Component implements HasActions, HasForms
                 return [
                     'id' => $b->id,
                     'batch_number' => $b->batch_number,
-                    'expiry' => $b->expiry_date ? \Carbon\Carbon::parse($b->expiry_date)->format('m/y') : '--/--',
+                    'expiry' => $b->expiry_date ? Carbon::parse($b->expiry_date)->format('m/y') : '--/--',
                     'available_quantity' => $b->available_quantity,
                     'mrp' => (float) $b->mrp,
                 ];
@@ -212,9 +236,9 @@ class PosTerminal extends Component implements HasActions, HasForms
                 'price' => $price,
                 'batch_id' => $firstBatch?->id,
                 'batch_number' => $firstBatch?->batch_number ?? '--',
-                'expiry' => $firstBatch?->expiry_date ? \Carbon\Carbon::parse($firstBatch->expiry_date)->format('m/y') : '--/--',
-                'tax_rate' => (float) ($details->tax?->rate ?? 0),
-                'tax_name' => $details->tax?->name ?? '0%',
+                'expiry' => $firstBatch?->expiry_date ? Carbon::parse($firstBatch->expiry_date)->format('m/y') : '--/--',
+                'tax_rate' => $details->tax?->is_active ? (float) $details->tax->rate : 0.0,
+                'tax_name' => $details->tax?->is_active ? $details->tax->name : '0%',
                 'is_tax_inclusive' => (bool) $details->is_tax_inclusive,
                 'available' => $details->inventories->first()?->batches->sum('available_quantity') ?? 0,
                 'batches' => $allBatches,
@@ -227,11 +251,11 @@ class PosTerminal extends Component implements HasActions, HasForms
 
     public function getMedicineDetails($medicineId)
     {
-        $branchId = $this->selectedBranchId;
+        $branchId = $this->authorizedBranchId();
 
         return Medicine::with(['inventories' => function ($q) use ($branchId) {
             $q->where('branch_id', $branchId)->with(['batches' => function ($query) {
-                $query->where('available_quantity', '>', 0)
+                $query->available()->notExpired()->where('status', 'active')
                     ->orderBy('expiry_date', 'asc')
                     ->orderBy('created_at', 'asc');
             }]);
@@ -253,9 +277,9 @@ class PosTerminal extends Component implements HasActions, HasForms
             return;
         }
 
-        $branchId = $this->selectedBranchId;
+        $branchId = $this->authorizedBranchId();
         if (! $branchId) {
-            $this->addError('cart', 'No active branch selected.');
+            $this->addError('cart', __('messages.invalid_branch'));
 
             return;
         }
@@ -300,7 +324,7 @@ class PosTerminal extends Component implements HasActions, HasForms
             $discount = (float) ($checkoutData['discount'] ?? 0);
             $applyRoundOff = $checkoutData['applyRoundOff'] ?? true;
 
-            $branch = \App\Models\Branch::find($this->selectedBranchId);
+            $branch = Branch::find($this->authorizedBranchId());
             $isTaxable = $branch ? $branch->taxable : false;
 
             $subTotal = 0.0;
@@ -323,7 +347,7 @@ class PosTerminal extends Component implements HasActions, HasForms
             $roundOffAmount = $applyRoundOff ? round($rawTotal) - $rawTotal : 0;
             $total = $applyRoundOff ? max(0, round($rawTotal)) : max(0, $rawTotal);
 
-            $sale = new \App\Models\Sale([
+            $sale = new Sale([
                 'invoice_number' => 'ESTIMATE',
                 'created_at' => now(),
                 'sub_total' => $subTotal,
@@ -332,9 +356,9 @@ class PosTerminal extends Component implements HasActions, HasForms
                 'round_off' => $roundOffAmount,
                 'total_amount' => $total,
             ]);
-            $sale->setRelation('branch', \App\Models\Branch::find($this->selectedBranchId));
+            $sale->setRelation('branch', Branch::find($this->authorizedBranchId()));
             $sale->setRelation('user', auth()->user());
-            $sale->setRelation('customer', $this->customerId ? \App\Models\Customer::find($this->customerId) : null);
+            $sale->setRelation('customer', $this->customerId ? Customer::find($this->customerId) : null);
 
             $items = collect($cartItems)->map(function ($item) use ($pricingService, $isTaxable) {
                 $isInclusive = $isTaxable ? ($item['is_tax_inclusive'] ?? false) : false;
@@ -345,12 +369,12 @@ class PosTerminal extends Component implements HasActions, HasForms
                     $taxRate,
                     $isInclusive
                 );
-                $saleItem = new \App\Models\SaleItem([
+                $saleItem = new SaleItem([
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
                     'total_amount' => $pricing['line_total_amount'],
                 ]);
-                $medicine = new \App\Models\Medicine(['name' => $item['name']]);
+                $medicine = new Medicine(['name' => $item['name']]);
                 $saleItem->setRelation('medicine', $medicine);
 
                 return $saleItem;
@@ -370,8 +394,8 @@ class PosTerminal extends Component implements HasActions, HasForms
         $saleIdToPrint = $this->lastSaleId;
 
         if (! $saleIdToPrint) {
-            $branchId = $this->selectedBranchId;
-            $latestSale = \App\Models\Sale::where('branch_id', $branchId)
+            $branchId = $this->authorizedBranchId();
+            $latestSale = Sale::where('branch_id', $branchId)
                 ->where('user_id', auth()->id())
                 ->latest('id')
                 ->first();
@@ -401,14 +425,14 @@ class PosTerminal extends Component implements HasActions, HasForms
             return;
         }
 
-        $branchId = $this->selectedBranchId;
+        $branchId = $this->authorizedBranchId();
         if (! $branchId) {
-            $this->addError('cart', 'No active branch selected.');
+            $this->addError('cart', __('messages.invalid_branch'));
 
             return;
         }
 
-        $branch = \App\Models\Branch::find($branchId);
+        $branch = Branch::find($branchId);
         $isTaxable = $branch ? $branch->taxable : false;
 
         // Calculate total for draft
@@ -456,7 +480,7 @@ class PosTerminal extends Component implements HasActions, HasForms
 
     public function loadDraft($draftId)
     {
-        $draft = PosDraft::where('branch_id', $this->selectedBranchId)->find($draftId);
+        $draft = PosDraft::where('branch_id', $this->authorizedBranchId())->find($draftId);
         if (! $draft) {
             Notification::make()->title('Draft not found')->danger()->send();
 
@@ -478,7 +502,7 @@ class PosTerminal extends Component implements HasActions, HasForms
 
     public function deleteDraft($draftId)
     {
-        $draft = PosDraft::where('branch_id', $this->selectedBranchId)->find($draftId);
+        $draft = PosDraft::where('branch_id', $this->authorizedBranchId())->find($draftId);
         if ($draft) {
             $draft->delete();
             Notification::make()->title(__('messages.draft_deleted'))->success()->send();
@@ -492,7 +516,7 @@ class PosTerminal extends Component implements HasActions, HasForms
             ->icon('heroicon-o-document-text')
             ->modalHeading('Saved Drafts')
             ->modalContent(fn () => view('livewire.sales.drafts-modal', [
-                'drafts' => PosDraft::where('branch_id', $this->selectedBranchId)
+                'drafts' => PosDraft::where('branch_id', $this->authorizedBranchId())
                     ->with('customer')
                     ->latest()
                     ->get(),
@@ -566,7 +590,8 @@ class PosTerminal extends Component implements HasActions, HasForms
 
     public function render()
     {
-        $branch = \App\Models\Branch::find($this->selectedBranchId);
+        $branch = Branch::find($this->authorizedBranchId());
+
         return view('livewire.sales.pos-terminal', [
             'isTaxable' => $branch ? $branch->taxable : false,
         ]);

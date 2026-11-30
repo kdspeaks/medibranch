@@ -1,6 +1,5 @@
 /*resources/css/app.css*/
 
-/* @import './../../vendor/power-components/livewire-powergrid/dist/tailwind.css'; */
 @import "tailwindcss";
 
 /* Required by all components */
@@ -32,8 +31,6 @@
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 
-@source '../../vendor/power-components/livewire-powergrid/resources/views/**/*.php';
-@source '../../vendor/power-components/livewire-powergrid/src/Themes/Tailwind.php';
 @source '../../vendor/filament/**/*.blade.php';
 
 @custom-variant dark (&:is(.dark *));

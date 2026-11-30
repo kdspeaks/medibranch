@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\Inventory;
 use App\Models\Branch;
+use App\Models\Inventory;
 use App\Models\Medicine;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -17,8 +17,8 @@ class InventoryFactory extends Factory
     public function definition(): array
     {
         return [
-            'branch_id'       => Branch::factory(),
-            'medicine_id'     => Medicine::factory(),
+            'branch_id' => Branch::factory(),
+            'medicine_id' => Medicine::factory(),
             'stored_location' => $this->faker->optional()->word(),
         ];
     }

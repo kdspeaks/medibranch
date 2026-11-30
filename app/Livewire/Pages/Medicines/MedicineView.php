@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Pages\Medicines;
 
+use App\Forms\Schemas\StockAdjustmentFormSchema;
+use App\Models\Branch;
 use App\Models\Inventory;
 use App\Models\InventoryLog;
 use App\Models\Medicine;
@@ -30,6 +32,16 @@ class MedicineView extends Component implements HasActions, HasForms
     {
         $this->medicine = $medicine->load(['manufacturer', 'tax']);
         $this->scopedBranchId = $this->isSuperAdmin() ? null : activeBranch()?->id;
+        $this->updatedScopedBranchId();
+    }
+
+    public function updatedScopedBranchId(): void
+    {
+        $requested = filled($this->scopedBranchId) ? (int) $this->scopedBranchId : null;
+
+        $user = auth()->user();
+
+        $this->scopedBranchId = $user ? $user->resolveBranchScope($requested) : 0;
     }
 
     public function adjustStockAction(): Action
@@ -37,7 +49,7 @@ class MedicineView extends Component implements HasActions, HasForms
         return Action::make('adjustStock')
             ->label(__('messages.adjust_stock'))
             ->icon('heroicon-o-adjustments-horizontal')
-            ->form(\App\Forms\Schemas\StockAdjustmentFormSchema::schema(
+            ->form(StockAdjustmentFormSchema::schema(
                 medicine: $this->medicine,
                 isEdit: false,
                 scopedBranchId: $this->scopedBranchId(),
@@ -74,7 +86,8 @@ class MedicineView extends Component implements HasActions, HasForms
                             quantity: $data['quantity'],
                             reason: $data['reason'],
                             preferredBatchId: $data['preferred_batch_id'] ?? null,
-                            source: null
+                            source: null,
+                            includeExpired: true,
                         );
                     }
 
@@ -103,8 +116,6 @@ class MedicineView extends Component implements HasActions, HasForms
         ]);
     }
 
-
-
     private function isSuperAdmin(): bool
     {
         return auth()->user()?->hasRole('Super Admin') ?? false;
@@ -114,7 +125,7 @@ class MedicineView extends Component implements HasActions, HasForms
     public function availableBranches()
     {
         if ($this->isSuperAdmin()) {
-            return \App\Models\Branch::pluck('name', 'id');
+            return Branch::pluck('name', 'id');
         }
 
         return auth()->user()?->branches()->where('is_active', true)->pluck('branches.name', 'branches.id') ?? collect();

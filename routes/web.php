@@ -1,10 +1,14 @@
 <?php
 
+use App\Http\Controllers\SaleController;
 use App\Livewire\Pages\Branches\BranchList;
+use App\Livewire\Pages\Customers\CustomerList;
+use App\Livewire\Pages\Customers\CustomerView;
 use App\Livewire\Pages\Dashboard;
 use App\Livewire\Pages\Medicines\ManufacturerList;
 use App\Livewire\Pages\Medicines\MedicineCreate;
 use App\Livewire\Pages\Medicines\MedicineEdit;
+use App\Livewire\Pages\Medicines\MedicineFormList;
 use App\Livewire\Pages\Medicines\MedicineList;
 use App\Livewire\Pages\Medicines\MedicineView;
 use App\Livewire\Pages\Medicines\TaxList;
@@ -14,6 +18,9 @@ use App\Livewire\Pages\Purchase\PurchaseList;
 use App\Livewire\Pages\Purchase\PurchaseView;
 use App\Livewire\Pages\Roles\PermissionList;
 use App\Livewire\Pages\Roles\RoleList;
+use App\Livewire\Pages\Sales\PosTerminal;
+use App\Livewire\Pages\Sales\SaleList;
+use App\Livewire\Pages\Sales\SaleView;
 use App\Livewire\Pages\Settings\SiteSettings;
 use App\Livewire\Pages\Supplier\SupplierList;
 use App\Livewire\Pages\Users\UserList;
@@ -71,28 +78,28 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // 🤝 Customers
     Route::prefix('customers')->group(function () {
-        Route::get('/', \App\Livewire\Pages\Customers\CustomerList::class)
+        Route::get('/', CustomerList::class)
             ->middleware('can:manage-customers')
             ->name('customers');
 
-        Route::get('/view/{customer}', \App\Livewire\Pages\Customers\CustomerView::class)
+        Route::get('/view/{customer}', CustomerView::class)
             ->middleware('can:manage-customers')
             ->name('customers.view');
     });
 
     // 🛒 POS & Sales
-    Route::get('/pos', \App\Livewire\Pages\Sales\PosTerminal::class)
+    Route::get('/pos', PosTerminal::class)
         ->middleware('can:manage-pos')
         ->name('pos');
 
     Route::prefix('sales')->group(function () {
-        Route::get('/', \App\Livewire\Pages\Sales\SaleList::class)
+        Route::get('/', SaleList::class)
             ->middleware('can:manage-sales')
             ->name('sales');
-        Route::get('/{sale}/receipt', [\App\Http\Controllers\SaleController::class, 'receipt'])
-            ->middleware('can:manage-sales')
+        Route::get('/{sale}/receipt', [SaleController::class, 'receipt'])
+            ->middleware('can:print-receipts')
             ->name('sales.receipt');
-        Route::get('/view/{sale}', \App\Livewire\Pages\Sales\SaleView::class)
+        Route::get('/view/{sale}', SaleView::class)
             ->middleware('can:manage-sales')
             ->name('sales.view');
     });
@@ -108,7 +115,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Medicine submodules
         Route::get('/manufacturers', ManufacturerList::class)->middleware('can:manage-manufacturers')->name('medicines.manufacturers');
-        Route::get('/forms', \App\Livewire\Pages\Medicines\MedicineFormList::class)->middleware('can:manage-settings')->name('medicines.forms');
+        Route::get('/forms', MedicineFormList::class)->middleware('can:manage-settings')->name('medicines.forms');
         Route::get('/taxes', TaxList::class)->middleware('can:manage-settings')->name('medicines.taxes');
         Route::get('/suppliers', SupplierList::class)->middleware('can:manage-suppliers')->name('medicines.suppliers');
 

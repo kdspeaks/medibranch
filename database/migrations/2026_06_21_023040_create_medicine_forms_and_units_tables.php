@@ -3,7 +3,6 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -54,7 +53,7 @@ return new class extends Migration
             $table->dropForeign(['medicine_form_id']);
             $table->dropForeign(['medicine_unit_id']);
             $table->dropColumn(['medicine_form_id', 'medicine_unit_id']);
-            
+
             $table->string('form')->nullable()->after('manufacturer_id');
             $table->string('packing_unit')->nullable()->after('packing_quantity');
         });

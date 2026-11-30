@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Pages\Medicines;
 
+use App\Models\Medicine;
 use App\Models\Tax;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -13,6 +14,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Group;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
@@ -96,7 +98,19 @@ class TaxList extends Component implements HasActions, HasForms, HasTable
                     ->modalHeading(__('messages.edit_tax'))
                     ->schema($this->getFormSchema()),
                 DeleteAction::make()
-                    ->requiresConfirmation(),
+                    ->requiresConfirmation()
+                    ->before(function (Tax $record, DeleteAction $action): void {
+                        $medicineCount = Medicine::where('tax_id', $record->id)->count();
+
+                        if ($medicineCount > 0) {
+                            Notification::make()
+                                ->title(__('messages.tax_in_use', ['count' => $medicineCount]))
+                                ->danger()
+                                ->send();
+
+                            $action->cancel();
+                        }
+                    }),
             ])
             ->toolbarActions([
                 // ...

@@ -2,14 +2,15 @@
 
 namespace App\Providers;
 
-use Livewire\Livewire;
 use Filament\Support\Colors\Color;
+use Filament\Support\Facades\FilamentColor;
+use Filament\Support\Facades\FilamentView;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\ServiceProvider;
-use Filament\Support\Facades\FilamentColor;
-use Illuminate\Support\Facades\Gate;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -34,8 +35,8 @@ class AppServiceProvider extends ServiceProvider
         // Livewire::setUpdateLocale($locale);
 
         FilamentColor::register([
-            'primary' => Color::generateV3Palette("#1976D2"),
-            'danger' => Color::generateV3Palette("#D32F2F"),
+            'primary' => Color::generateV3Palette('#1976D2'),
+            'danger' => Color::generateV3Palette('#D32F2F'),
         ]);
 
         // Implicitly grant "Super Admin" role all permissions
@@ -44,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
             return $user->hasRole('Super Admin') ? true : null;
         });
 
-        \Filament\Support\Facades\FilamentView::spa();
+        Gate::define('print-receipts', fn ($user): bool => $user->canAny(['manage-sales', 'manage-pos']));
+
+        FilamentView::spa();
     }
 }

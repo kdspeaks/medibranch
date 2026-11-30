@@ -2,35 +2,27 @@
 
 namespace App\Livewire\Pages\Purchase;
 
-use App\Models\Purchase;
-use Filament\Actions\Contracts\HasActions;
-use Filament\Schemas\Schema;
-use Livewire\Component;
-use App\Models\Medicine;
-use Livewire\Attributes\On;
-use Filament\Forms\Components\Grid;
-use Illuminate\Contracts\View\View;
-use Filament\Forms\Components\Group;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Section;
-use Filament\Forms\Contracts\HasForms;
-use Filament\Forms\Components\TextInput;
-use Filament\Notifications\Notification;
-use Filament\Actions\Action;
-use Filament\Forms\Components\MarkdownEditor;
-use Filament\Forms\Concerns\InteractsWithForms;
 use App\Livewire\Pages\Purchase\Concerns\HasPurchaseForm;
+use App\Models\Medicine;
+use App\Models\Purchase;
 use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Concerns\InteractsWithForms;
+use Filament\Forms\Contracts\HasForms;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Schema;
+use Livewire\Attributes\On;
+use Livewire\Component;
 
-class PurchaseCreate extends Component implements HasForms, HasActions
+class PurchaseCreate extends Component implements HasActions, HasForms
 {
+    use HasPurchaseForm, InteractsWithActions, InteractsWithForms;
 
-    use InteractsWithForms, HasPurchaseForm, InteractsWithActions;
     public ?array $data = [];
 
     public function mount(): void
     {
-        $this->cPurchase = new Purchase();
+        $this->cPurchase = new Purchase;
         $this->form->fill();
     }
 
@@ -38,8 +30,6 @@ class PurchaseCreate extends Component implements HasForms, HasActions
     {
         $this->form->fill();
     }
-
-
 
     public function submit()
     {
@@ -51,6 +41,7 @@ class PurchaseCreate extends Component implements HasForms, HasActions
             ->success()
             ->send();
     }
+
     public function formSubmit()
     {
         $this->submit();
@@ -62,7 +53,7 @@ class PurchaseCreate extends Component implements HasForms, HasActions
     {
         $this->submit();
 
-        $this->cPurchase = new Purchase();
+        $this->cPurchase = new Purchase;
         $this->form->fill(); // Reset the form for creating another purchase
         $this->dispatch('scroll-to-top');
     }
@@ -83,8 +74,10 @@ class PurchaseCreate extends Component implements HasForms, HasActions
     public function addByBarcode(string $code)
     {
         $code = trim($code);
-        if ($code === '') return;
-        
+        if ($code === '') {
+            return;
+        }
+
         // Try lookup by barcode(s) or SKU exactly
         $exactMatch = Medicine::where('barcode', $code)
             ->orWhere('sku', $code)
@@ -92,6 +85,7 @@ class PurchaseCreate extends Component implements HasForms, HasActions
 
         if ($exactMatch) {
             $this->addPurchaseItem($exactMatch->id);
+
             return;
         }
 
@@ -101,7 +95,7 @@ class PurchaseCreate extends Component implements HasForms, HasActions
             ->orWhere('sku', 'like', "%{$code}%")
             ->take(2)
             ->get();
-            
+
         if ($medicines->count() === 1) {
             $this->addPurchaseItem($medicines->first()->id);
         }
@@ -110,30 +104,31 @@ class PurchaseCreate extends Component implements HasForms, HasActions
     public function addPurchaseItem(int $medicineId): void
     {
         $medicine = Medicine::find($medicineId);
-        if (! $medicine) return;
+        if (! $medicine) {
+            return;
+        }
 
         // get existing items
         $items = $this->data['items'] ?? [];
         // if already present, just bump quantity & totals
         $existingIndex = collect($items)->search(
-            fn($row) => (int)($row['medicine_id'] ?? 0) === (int)$medicine->id
+            fn ($row) => (int) ($row['medicine_id'] ?? 0) === (int) $medicine->id
         );
 
         // determine base unit purchase price (float)
         $ppu = isset($medicine->purchase_price) ? (float) $medicine->purchase_price : 0.0;
 
-        
         if ($existingIndex !== false) {
             // bump qty
-            $items[$existingIndex]['quantity'] = (int)($items[$existingIndex]['quantity'] ?? 0) + 1;
-            $qty = (int)$items[$existingIndex]['quantity'];
+            $items[$existingIndex]['quantity'] = (int) ($items[$existingIndex]['quantity'] ?? 0) + 1;
+            $qty = (int) $items[$existingIndex]['quantity'];
 
             // prefer existing unit_purchase_price if present, otherwise fallback to $ppu
             $unitPrice = isset($items[$existingIndex]['unit_purchase_price'])
-                ? (float)$items[$existingIndex]['unit_purchase_price']
+                ? (float) $items[$existingIndex]['unit_purchase_price']
                 : $ppu;
 
-            $taxId = isset($items[$existingIndex]['tax_id']) ? (int)$items[$existingIndex]['tax_id'] : ($medicine->tax_id ?? null);
+            $taxId = isset($items[$existingIndex]['tax_id']) ? (int) $items[$existingIndex]['tax_id'] : ($medicine->tax_id ?? null);
 
             $calc = $this->computeLineWithTax($qty, $unitPrice, $taxId);
 
@@ -150,21 +145,21 @@ class PurchaseCreate extends Component implements HasForms, HasActions
             $taxId = $medicine->tax_id ?? null;
 
             $calc = $this->computeLineWithTax($qty, $unitPrice, $taxId);
-            
+
             $items[] = [
-                'medicine_id'         => $medicine->id,
-                'medicine_name'       => $medicine->name,
-                'quantity'            => $qty,
+                'medicine_id' => $medicine->id,
+                'medicine_name' => $medicine->name,
+                'quantity' => $qty,
                 'unit_purchase_price' => round($unitPrice, 2),
-                'mrp'  => (float)($medicine->mrp ?? 0),
-                'discount_on_purchase'  => (float)($medicine->discount_on_purchase ?? 0),
-                'batch_number'        => '',
-                'mfg_date'            => null,
-                'expiry_date'         => null,
-                'tax_id'              => $taxId,
-                'tax_rate'            => $calc['tax_rate'],
-                'tax_amount'          => $calc['tax_amount'],
-                'line_total_amount'   => $calc['line_total_amount'],
+                'mrp' => (float) ($medicine->mrp ?? 0),
+                'discount_on_purchase' => (float) ($medicine->discount_on_purchase ?? 0),
+                'batch_number' => '',
+                'mfg_date' => null,
+                'expiry_date' => null,
+                'tax_id' => $taxId,
+                'tax_rate' => $calc['tax_rate'],
+                'tax_amount' => $calc['tax_amount'],
+                'line_total_amount' => $calc['line_total_amount'],
             ];
         }
 

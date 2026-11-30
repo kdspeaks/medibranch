@@ -1,8 +1,6 @@
 import "./bootstrap";
 // resources/js/app.js
 
-import './../../vendor/power-components/livewire-powergrid/dist/powergrid'
-
 import theme from "./theme";
 import avatarComponent from "./avatar";
 

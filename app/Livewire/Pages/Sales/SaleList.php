@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Pages\Sales;
 
+use App\Livewire\Pages\Sales\Concerns\HasSaleTable;
 use App\Models\Sale;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -16,7 +17,7 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class SaleList extends Component implements HasActions, HasForms, HasTable
 {
-    use \App\Livewire\Pages\Sales\Concerns\HasSaleTable;
+    use HasSaleTable;
     use InteractsWithActions;
     use InteractsWithForms;
     use InteractsWithTable;
@@ -27,10 +28,7 @@ class SaleList extends Component implements HasActions, HasForms, HasTable
             ->query(
                 Sale::query()
                     ->with(['customer', 'branch', 'user'])
-                    ->when(
-                        ! auth()->user()?->hasRole('Super Admin'),
-                        fn ($q) => $q->where('branch_id', activeBranch()?->id)
-                    )
+                    ->visibleTo(auth()->user())
                     ->latest()
             )
             ->columns($this->getSaleTableColumns())

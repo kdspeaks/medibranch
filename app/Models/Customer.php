@@ -12,6 +12,9 @@ class Customer extends Model
 
     protected $guarded = [];
 
+    /**
+     * @return HasMany<Sale, $this>
+     */
     public function sales(): HasMany
     {
         return $this->hasMany(Sale::class);

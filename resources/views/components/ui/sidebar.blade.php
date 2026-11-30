@@ -101,7 +101,7 @@
             </div>
         </div>
         <div class="p-4 lg:p-0 lg:px-4 lg:h-[74px] flex flex-col justify-center border-t border-border dark:border-border-dark" x-show="siteBranch !== ''"
-             x-data="{ siteBranch: '{{ activeBranch()?->name ?? "" }}' }"
+             x-data="{ siteBranch: @js((string) (activeBranch()?->name ?? '')) }"
              x-init="window.addEventListener('branch-name-updated', e => {
                      siteBranch = e.detail.branch_name;
                  })">

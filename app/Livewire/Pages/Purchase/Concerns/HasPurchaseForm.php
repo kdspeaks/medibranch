@@ -2,13 +2,13 @@
 
 namespace App\Livewire\Pages\Purchase\Concerns;
 
-use App\Models\Purchase;
+use App\DTOs\PurchaseData;
+use App\Forms\Schemas\PurchaseFormSchema;
 use App\Models\Branch;
+use App\Models\Purchase;
 use App\Services\PricingService;
 use App\Services\PurchaseService;
-use App\Forms\Schemas\PurchaseFormSchema;
 use Filament\Schemas\Schema;
-use App\DTOs\PurchaseData;
 
 trait HasPurchaseForm
 {
@@ -46,6 +46,7 @@ trait HasPurchaseForm
         if ($quantity <= 0 || $unitPurchase <= 0) {
             $set('line_total_amount', 0.00);
             $set('tax_amount', 0.00);
+
             return;
         }
 
@@ -64,7 +65,7 @@ trait HasPurchaseForm
 
         return Branch::pluck('name', 'id')->toArray();
     }
-    
+
     public function purchaseFormSchema(Schema $schema): Schema
     {
         return $schema->components(PurchaseFormSchema::schema($this));

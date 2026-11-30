@@ -7,7 +7,6 @@ use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class PosCustomerCreationTest extends TestCase
@@ -24,7 +23,7 @@ class PosCustomerCreationTest extends TestCase
             ->test(PosTerminal::class)
             ->call('mountAction', 'createCustomer')
             ->set('mountedActions.0.data', [
-                'name'  => 'New Walkin Customer',
+                'name' => 'New Walkin Customer',
                 'phone' => '9876543210',
                 'email' => 'walkin@example.com',
             ])
@@ -33,7 +32,7 @@ class PosCustomerCreationTest extends TestCase
             ->assertDispatched('customer-selected');
 
         $this->assertDatabaseHas('customers', [
-            'name'  => 'New Walkin Customer',
+            'name' => 'New Walkin Customer',
             'phone' => '9876543210',
             'email' => 'walkin@example.com',
         ]);

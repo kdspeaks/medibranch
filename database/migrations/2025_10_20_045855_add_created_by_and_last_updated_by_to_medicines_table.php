@@ -13,14 +13,14 @@ return new class extends Migration
     {
         Schema::table('medicines', function (Blueprint $table) {
             // Add columns first (if they don't exist)
-            if (!Schema::hasColumn('medicines', 'created_by')) {
+            if (! Schema::hasColumn('medicines', 'created_by')) {
                 $table->foreignId('created_by')
                     ->nullable()
                     ->constrained('users')
                     ->nullOnDelete();
             }
 
-            if (!Schema::hasColumn('medicines', 'last_updated_by')) {
+            if (! Schema::hasColumn('medicines', 'last_updated_by')) {
                 $table->foreignId('last_updated_by')
                     ->nullable()
                     ->constrained('users')

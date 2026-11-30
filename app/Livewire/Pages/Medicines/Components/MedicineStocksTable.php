@@ -2,26 +2,30 @@
 
 namespace App\Livewire\Pages\Medicines\Components;
 
+use App\Livewire\Pages\Medicines\Concerns\ScopesToUserBranch;
 use App\Models\Inventory;
 use App\Models\Medicine;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use Filament\Actions\Contracts\HasActions;
-use Filament\Actions\Concerns\InteractsWithActions;
+use Livewire\Attributes\Reactive;
 use Livewire\Component;
 
-class MedicineStocksTable extends Component implements HasForms, HasTable, HasActions
+class MedicineStocksTable extends Component implements HasActions, HasForms, HasTable
 {
+    use InteractsWithActions;
     use InteractsWithForms;
     use InteractsWithTable;
-    use InteractsWithActions;
+    use ScopesToUserBranch;
 
     public Medicine $medicine;
-    #[\Livewire\Attributes\Reactive]
+
+    #[Reactive]
     public ?int $branchId = null;
 
     public function table(Table $table): Table
@@ -30,7 +34,7 @@ class MedicineStocksTable extends Component implements HasForms, HasTable, HasAc
             ->query(
                 Inventory::query()
                     ->where('medicine_id', $this->medicine->id)
-                    ->when($this->branchId, fn ($query) => $query->forBranch($this->branchId))
+                    ->when(($branchId = $this->scopedBranchId()) !== null, fn ($query) => $query->forBranch($branchId))
                     ->with(['branch', 'batches' => fn ($query) => $query->available()])
             )
             ->columns([

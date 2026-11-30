@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Medicine;
 use App\Models\InventoryBatch;
+use App\Models\Medicine;
 use App\Services\PricingService;
 use Illuminate\Console\Command;
 
@@ -38,10 +38,11 @@ class SyncMedicinePrices extends Command
 
         if ($medicines->isEmpty()) {
             $this->info('No medicines found with missing prices.');
+
             return;
         }
 
-        $this->info('Found ' . $medicines->count() . ' medicines with missing prices.');
+        $this->info('Found '.$medicines->count().' medicines with missing prices.');
         $updatedCount = 0;
 
         foreach ($medicines as $medicine) {

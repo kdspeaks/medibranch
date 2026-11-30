@@ -2,31 +2,25 @@
 
 namespace App\Services;
 
-use App\Models\Purchase;
-use App\Models\PurchaseItem;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use App\DTOs\PurchaseData;
 use App\DTOs\PurchaseItemData;
+use App\Models\Purchase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PurchaseService
 {
     public function __construct(
         private readonly InventoryService $inventoryService,
         private readonly PricingService $pricingService,
-    ) {
-    }
+    ) {}
 
     public function save(PurchaseData $data, ?Purchase $purchase = null): Purchase
     {
-        $totalAmount = $this->pricingService->totalFromItems(array_map(function (PurchaseItemData $item) {
-            return [
-                'quantity' => $item->quantity,
-                'unit_purchase_price' => $item->unitPurchasePrice,
-                'tax_id' => $item->taxId,
-            ];
-        }, $data->items));
+        $totalAmount = $this->pricingService->totalFromItems(array_map(
+            fn (PurchaseItemData $item): array => $this->pricingService->lineWithTax($item->quantity, $item->unitPurchasePrice, $item->taxId),
+            $data->items,
+        ));
 
         $purchaseDataArray = [
             'branch_id' => $data->branchId,
@@ -38,8 +32,8 @@ class PurchaseService
             'ref_code_prefix' => $data->refCodePrefix,
             'ref_code_count' => $data->refCodeCount,
             'total_amount' => $totalAmount,
-            'total_mrp' => array_reduce($data->items, fn($carry, $item) => $carry + ($item->quantity * $item->mrp), 0.0),
-            'total_discount' => array_reduce($data->items, fn($carry, $item) => $carry + ($item->quantity * $item->mrp * ($item->discountOnPurchase / 100)), 0.0),
+            'total_mrp' => array_reduce($data->items, fn ($carry, $item) => $carry + ($item->quantity * $item->mrp), 0.0),
+            'total_discount' => array_reduce($data->items, fn ($carry, $item) => $carry + ($item->quantity * $item->mrp * ($item->discountOnPurchase / 100)), 0.0),
         ];
 
         return DB::transaction(function () use ($purchaseDataArray, $data, $purchase): Purchase {
@@ -52,7 +46,7 @@ class PurchaseService
     }
 
     /**
-     * @param PurchaseItemData[] $items
+     * @param  PurchaseItemData[]  $items
      */
     private function create(array $data, array $items): Purchase
     {
@@ -67,10 +61,12 @@ class PurchaseService
     }
 
     /**
-     * @param PurchaseItemData[] $items
+     * @param  PurchaseItemData[]  $items
      */
     private function update(Purchase $purchase, array $data, array $items): Purchase
     {
+        $purchase = Purchase::query()->whereKey($purchase->getKey())->lockForUpdate()->firstOrFail();
+
         if ($purchase->status === 'received' || $purchase->items()->where('status', 'stocked')->exists()) {
             throw ValidationException::withMessages([
                 'status' => 'Received purchases cannot be edited safely after stock has been added.',
@@ -89,13 +85,13 @@ class PurchaseService
     }
 
     /**
-     * @param PurchaseItemData[] $items
+     * @param  PurchaseItemData[]  $items
      */
     private function replaceItems(Purchase $purchase, array $items): void
     {
         foreach ($items as $item) {
             $pricing = $this->pricingService->lineWithTax($item->quantity, $item->unitPurchasePrice, $item->taxId);
-            
+
             $purchase->items()->create([
                 'medicine_id' => $item->medicineId,
                 'quantity' => $item->quantity,
@@ -142,6 +138,4 @@ class PurchaseService
             ]);
         }
     }
-
-
 }

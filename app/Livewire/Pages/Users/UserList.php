@@ -3,6 +3,7 @@
 namespace App\Livewire\Pages\Users;
 
 use App\Models\User;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -20,6 +21,7 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Component;
 use Spatie\Permission\Models\Role;
 
@@ -69,7 +71,23 @@ class UserList extends Component implements HasActions, HasForms, HasTable
                     ->dehydrated(fn ($state) => filled($state)),
 
                 Select::make('roles')
-                    ->relationship('roles', 'name')
+                    ->relationship(
+                        'roles',
+                        'name',
+                        modifyQueryUsing: fn (Builder $query) => $query->when(
+                            ! auth()->user()?->isSuperAdmin(),
+                            fn (Builder $query) => $query->where('name', '!=', 'Super Admin'),
+                        ),
+                    )
+                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                        if (auth()->user()?->isSuperAdmin()) {
+                            return;
+                        }
+
+                        if (Role::whereIn('id', (array) $value)->where('name', 'Super Admin')->exists()) {
+                            $fail(__('messages.cannot_assign_super_admin'));
+                        }
+                    })
                     ->multiple()
                     ->preload()
                     ->label(__('messages.roles'))
@@ -123,10 +141,10 @@ class UserList extends Component implements HasActions, HasForms, HasTable
             ->recordActions([
                 EditAction::make()
                     ->modalHeading(__('messages.edit_user'))
-                    ->visible(fn ($record) => ! $record->roles->contains('name', 'Super Admin'))
+                    ->visible(fn (User $record) => $this->canManageUser($record))
                     ->schema($this->getFormSchema(true)),
                 DeleteAction::make()
-                    ->visible(fn ($record) => ! $record->roles->contains('name', 'Super Admin'))
+                    ->visible(fn (User $record) => $this->canManageUser($record))
                     ->requiresConfirmation(),
             ])
             ->toolbarActions([
@@ -135,6 +153,15 @@ class UserList extends Component implements HasActions, HasForms, HasTable
             ->headerActions([])
             ->paginated([10, 20, 50, 100, 'all'])
             ->defaultPaginationPageOption(20);
+    }
+
+    /**
+     * Users may not edit themselves here (no self role escalation), and Super Admin accounts are never editable from the list.
+     */
+    private function canManageUser(User $record): bool
+    {
+        return ! $record->is(auth()->user())
+            && ! $record->roles->contains('name', 'Super Admin');
     }
 
     public function render()

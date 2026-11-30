@@ -5,7 +5,7 @@ namespace App\DTOs;
 readonly class PurchaseData
 {
     /**
-     * @param PurchaseItemData[] $items
+     * @param  PurchaseItemData[]  $items
      */
     public function __construct(
         public int $branchId,
@@ -22,8 +22,8 @@ readonly class PurchaseData
     public static function fromArray(array $data): self
     {
         $items = array_map(
-            fn(array $item) => PurchaseItemData::fromArray($item),
-            array_filter($data['items'] ?? [], fn($item) => !empty($item['medicine_id']) && (int)($item['quantity'] ?? 0) > 0)
+            fn (array $item) => PurchaseItemData::fromArray($item),
+            array_filter($data['items'] ?? [], fn ($item) => ! empty($item['medicine_id']) && (int) ($item['quantity'] ?? 0) > 0)
         );
 
         return new self(

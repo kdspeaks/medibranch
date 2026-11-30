@@ -7,5 +7,4 @@ use Livewire\Component;
 class Base extends Component
 {
     public bool $show = false;
-    
 }

@@ -6,6 +6,8 @@ use App\Livewire\Pages\Medicines\MedicineList;
 use App\Models\Branch;
 use App\Models\Medicine;
 use App\Models\MedicineUnit;
+use App\Models\Sale;
+use App\Models\SaleItem;
 use App\Models\User;
 use App\Services\InventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -116,7 +118,7 @@ class MedicineListTest extends TestCase
         ]);
 
         // Sale 2 days ago for Aconite
-        $saleOlder = \App\Models\Sale::create([
+        $saleOlder = Sale::create([
             'branch_id' => $branch->id,
             'user_id' => $user->id,
             'invoice_number' => 'INV-TEST-001',
@@ -126,7 +128,7 @@ class MedicineListTest extends TestCase
             'payment_status' => 'paid',
             'sale_date' => now()->subDays(2),
         ]);
-        \App\Models\SaleItem::create([
+        SaleItem::create([
             'sale_id' => $saleOlder->id,
             'medicine_id' => $medOlderSale->id,
             'quantity' => 1,
@@ -136,7 +138,7 @@ class MedicineListTest extends TestCase
         ]);
 
         // Sale 1 hour ago for Bryonia
-        $saleRecent = \App\Models\Sale::create([
+        $saleRecent = Sale::create([
             'branch_id' => $branch->id,
             'user_id' => $user->id,
             'invoice_number' => 'INV-TEST-002',
@@ -146,7 +148,7 @@ class MedicineListTest extends TestCase
             'payment_status' => 'paid',
             'sale_date' => now()->subHour(),
         ]);
-        \App\Models\SaleItem::create([
+        SaleItem::create([
             'sale_id' => $saleRecent->id,
             'medicine_id' => $medRecentSale->id,
             'quantity' => 1,

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class InventoryBatch extends Model
 {
@@ -30,22 +32,36 @@ class InventoryBatch extends Model
         'expiry_date' => 'date',
     ];
 
-    public function inventory()
+    /**
+     * @return BelongsTo<Inventory, $this>
+     */
+    public function inventory(): BelongsTo
     {
         return $this->belongsTo(Inventory::class);
     }
 
-    public function logs()
+    /**
+     * @return HasMany<InventoryLog, $this>
+     */
+    public function logs(): HasMany
     {
         return $this->hasMany(InventoryLog::class);
     }
 
-    public function scopeAvailable($query)
+    /**
+     * @param  Builder<InventoryBatch>  $query
+     * @return Builder<InventoryBatch>
+     */
+    public function scopeAvailable(Builder $query): Builder
     {
         return $query->where('available_quantity', '>', 0);
     }
 
-    public function scopeNotExpired($query)
+    /**
+     * @param  Builder<InventoryBatch>  $query
+     * @return Builder<InventoryBatch>
+     */
+    public function scopeNotExpired(Builder $query): Builder
     {
         return $query->where(function ($query) {
             $query->whereNull('expiry_date')

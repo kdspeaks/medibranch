@@ -2,20 +2,20 @@
 
 namespace App\Livewire\Pages\Medicines;
 
-use Livewire\Component;
+use App\Livewire\Pages\Medicines\Concerns\HasMedicineForm;
 use App\Models\Medicine;
-use Filament\Schemas\Schema;
+use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
-use Filament\Forms\Concerns\InteractsWithForms;
-use App\Livewire\Pages\Medicines\Concerns\HasMedicineForm;
-
-
+use Filament\Schemas\Schema;
+use Livewire\Component;
 
 class MedicineEdit extends Component implements HasForms
 {
-    use InteractsWithForms, HasMedicineForm;
+    use HasMedicineForm, InteractsWithForms;
+
     public ?array $data = [];
+
     public Medicine $medicine;
 
     public function mount($medicine): void
@@ -58,8 +58,9 @@ class MedicineEdit extends Component implements HasForms
             ->body('Medicines have been successfully created.')
             ->success()
             ->send();
-            
+
     }
+
     public function formSubmit()
     {
         $this->submit();
@@ -81,7 +82,6 @@ class MedicineEdit extends Component implements HasForms
             // ->components($this->medicineFormSchema($schema))
             ->statePath('data');
     }
-
 
     public function render()
     {

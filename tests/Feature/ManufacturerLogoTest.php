@@ -21,7 +21,6 @@ class ManufacturerLogoTest extends TestCase
     {
         Storage::fake('public');
 
-        // Create a large 600x600 fake PNG image
         $file = UploadedFile::fake()->image('large_logo.png', 600, 600);
 
         $service = app(ImageOptimizerService::class);

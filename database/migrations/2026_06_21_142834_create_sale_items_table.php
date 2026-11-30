@@ -16,14 +16,14 @@ return new class extends Migration
             $table->foreignId('sale_id')->constrained()->cascadeOnDelete();
             $table->foreignId('medicine_id')->constrained()->cascadeOnDelete();
             $table->foreignId('inventory_batch_id')->nullable()->constrained()->nullOnDelete();
-            
+
             $table->integer('quantity');
             $table->decimal('unit_price', 10, 2);
             $table->decimal('margin', 5, 2)->default(0);
             $table->decimal('tax_amount', 10, 2)->default(0);
             $table->decimal('sub_total', 10, 2);
             $table->decimal('total_amount', 10, 2);
-            
+
             $table->timestamps();
         });
     }

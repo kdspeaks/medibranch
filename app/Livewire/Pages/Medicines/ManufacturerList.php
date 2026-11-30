@@ -19,6 +19,7 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Schemas\Components\Group;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -60,6 +61,7 @@ class ManufacturerList extends Component implements HasActions, HasForms, HasTab
                     FileUpload::make('logo')
                         ->label(__('messages.logo'))
                         ->image()
+                        ->acceptedFileTypes(ImageOptimizerService::ACCEPTED_MIME_TYPES)
                         ->disk('public')
                         ->directory('manufacturers/logos')
                         ->maxSize(2048)
@@ -132,7 +134,7 @@ class ManufacturerList extends Component implements HasActions, HasForms, HasTab
             ->query(Manufacturer::query())
 
             ->columns([
-                \Filament\Tables\Columns\ViewColumn::make('logo')
+                ViewColumn::make('logo')
                     ->label(__('messages.logo'))
                     ->view('components.datatable.manufacturer_logo'),
                 TextColumn::make('name')

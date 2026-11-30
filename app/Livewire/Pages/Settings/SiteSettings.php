@@ -1,19 +1,19 @@
 <?php
 
 // app/Livewire/Pages/Settings/SiteSettings.php
+
 namespace App\Livewire\Pages\Settings;
 
-use Filament\Forms\Concerns\InteractsWithForms;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Group;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms;
 use App\Models\Branch;
 use App\Models\Setting;
-use Livewire\Component;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Schema;
+use Livewire\Component;
 
 class SiteSettings extends Component implements HasForms
 {
@@ -45,40 +45,41 @@ class SiteSettings extends Component implements HasForms
                         Select::make('site_branch_id')
                             ->label(__('messages.site_branch'))
 
-                            ->options(fn() => Branch::pluck('name', 'id')->toArray())
+                            ->options(fn () => Branch::pluck('name', 'id')->toArray())
                             // ->default(setting('site_branch_id'))
                             ->searchable()
                             ->required()
-                            ->hidden(!auth()->user()->can('manage-branches')),
+                            ->hidden(! auth()->user()->can('manage-branches')),
                         TextInput::make('site_currency')
                             ->label(__('messages.currency') ?? 'Currency Symbol')
                             ->required()
                             ->maxLength(10),
-                    ]))
+                    ])),
             ])
             ->statePath('data');
     }
 
     public function save()
     {
-        Setting::updateOrCreate(
-            ['key' => 'site_name'],
-            ['value' => $this->data['site_name']]
-        );
-        Setting::updateOrCreate(
-            ['key' => 'site_branch_id'],
-            ['value' => $this->data['site_branch_id']]
-        );
-        Setting::updateOrCreate(
-            ['key' => 'site_currency'],
-            ['value' => $this->data['site_currency']]
-        );
+        abort_unless(auth()->user()?->can('manage-settings'), 403);
 
-        cache()->forget('settings.site_name', 'site-name');
-        cache()->forget('settings.site_branch_id', 'site-branch-id');
-        cache()->forget('settings.site_currency');
-        cache()->forget('branch', 'site-branch-id');
+        $state = $this->form->getState();
 
+        $settings = [
+            'site_name' => $state['site_name'],
+            'site_currency' => $state['site_currency'],
+        ];
+
+        if (auth()->user()->can('manage-branches')) {
+            $settings['site_branch_id'] = $state['site_branch_id'];
+        }
+
+        foreach ($settings as $key => $value) {
+            Setting::updateOrCreate(['key' => $key], ['value' => $value]);
+            cache()->forget("settings.{$key}");
+        }
+
+        cache()->forget('branch');
 
         Notification::make()
             ->title(__('messages.settings_updated'))
@@ -87,7 +88,7 @@ class SiteSettings extends Component implements HasForms
             ->send();
 
         // 🔥 Dispatch browser event with new value
-        $this->dispatch('site-name-updated', site_name: $this->data['site_name']);
+        $this->dispatch('site-name-updated', site_name: $state['site_name']);
         $this->dispatch('branch-name-updated', branch_name: activeBranch()?->name);
     }
 

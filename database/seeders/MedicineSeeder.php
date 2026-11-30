@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\Manufacturer;
 use App\Models\Medicine;
+use App\Models\MedicineForm;
+use App\Models\MedicineUnit;
 use App\Models\Tax;
 use Illuminate\Database\Seeder;
 
@@ -110,17 +112,17 @@ class MedicineSeeder extends Seeder
         foreach ($medicines as $medicine) {
             $formName = $medicine['form'];
             $unitName = $medicine['packing_unit'];
-            
+
             unset($medicine['form'], $medicine['packing_unit']);
-            
-            $form = \App\Models\MedicineForm::firstOrCreate(['name' => $formName]);
-            $unit = \App\Models\MedicineUnit::firstOrCreate(['name' => $unitName]);
-            
+
+            $form = MedicineForm::firstOrCreate(['name' => $formName]);
+            $unit = MedicineUnit::firstOrCreate(['name' => $unitName]);
+
             // Sync pivot table
-            if (!$form->units()->where('medicine_unit_id', $unit->id)->exists()) {
+            if (! $form->units()->where('medicine_unit_id', $unit->id)->exists()) {
                 $form->units()->attach($unit->id);
             }
-            
+
             $medicine['medicine_form_id'] = $form->id;
             $medicine['medicine_unit_id'] = $unit->id;
 
