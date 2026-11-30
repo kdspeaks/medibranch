@@ -5,36 +5,16 @@ namespace Database\Seeders;
 use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $superAdminRole = Role::firstOrCreate(['name' => 'Super Admin']);
-        $userRole = Role::firstOrCreate(['name' => 'User']);
+        $this->call(RolesAndPermissionsSeeder::class);
 
-        $permissions = [
-            'manage-users',
-            'manage-suppliers',
-            'manage-medicines',
-            'manage-manufacturers',
-            'manage-purchases',
-            'manage-roles-permission',
-            'manage-settings',
-            'manage-branches',
-            'manage-pos',
-            'manage-sales',
-            'manage-customers',
-            'edit-stock-transactions',
-        ];
-
-        foreach ($permissions as $permission) {
-            Permission::firstOrCreate(['name' => $permission]);
-        }
-
-        $superAdminRole->syncPermissions($permissions);
+        $superAdminRole = Role::findByName('Super Admin');
+        $userRole = Role::findByName('User');
 
         $this->call([
             BranchSeeder::class,

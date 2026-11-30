@@ -265,6 +265,7 @@ database/
 - CI: `.github/workflows/ci.yml` runs on pushes to `master` and on pull requests (PHP 8.2, MySQL 8).
 - Work on short-lived branches, merge to `master` when CI is green, and keep commits small and focused.
 - Stay on Laravel 11 until a planned upgrade. `composer.json` → `config.audit.ignore` lists five Laravel advisories that have no 11.x fix. Remove them after upgrading to Laravel 12, and run `composer audit` after every dependency change.
+- Deploys: `DEPLOY.md`. CloudPanel VPS, with the `deploy` job in `ci.yml` running `deploy.sh` over SSH after tests pass on `master`. Production gets roles and permissions from the idempotent `RolesAndPermissionsSeeder` (run on every deploy) and the first login from `php artisan app:create-admin`. Never run `DatabaseSeeder` there, because it creates demo data. Add new core permissions to `RolesAndPermissionsSeeder::PERMISSIONS`.
 - `public/build` is committed. Run `npm run build` and commit the result after changing `resources/js` or `resources/css`.
 
 ## Practical Editing Guidance
